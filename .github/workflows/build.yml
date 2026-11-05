@@ -51,7 +51,7 @@ jobs:
           $hash = (Get-FileHash dist/Jalur.exe -Algorithm SHA256).Hash
           "SHA256: $hash" | Tee-Object -FilePath dist/SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Jalur-windows
           path: |
