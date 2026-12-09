@@ -24,8 +24,10 @@
    `pyproject.toml` 的 `[project.optional-dependencies]`，且**不装也不能崩**（用
    `importlib.util.find_spec` 探测，参考 `sdn/southbound/netconf.py`）。
 8. **线程模型**：网络/IO 在后台线程；Tk 只在主线程碰。后台线程要更新 UI 一律
-   `app.after(0, ...)`，且用 `try/except (RuntimeError, tk.TclError)` 包住。
-   （事件页 `_on_event` 是非主线程只置脏标记的范例。）
+   `app.post_ui(...)`（worker 只 `queue.put`，主线程 `_drain_ui_queue` 执行），
+   **不要**直接 `app.after(0, ...)`——那是跨线程调 Tk，主循环未运行时抛
+   `RuntimeError: main thread is not in main loop`。
+   （巡检页 `_batch_poll` 与事件页 `_on_event` 是"只置脏标记 + 主线程轮询"的范例。）
 
 ---
 
@@ -34,7 +36,7 @@
 ```
 src/netwright/
 ├─ app.py            外壳：顶栏/分组侧栏/主题/自动刷新/快捷键/API token
-├─ theme.py          设计令牌（chrome* 外壳、topo* 画布、明暗+4 主色）
+├─ theme.py          设计令牌 + 皮肤表（chrome* 外壳、topo* 画布、明暗 + 皮肤/强调色）
 ├─ widgets.py        PageHeader / SectionCard / StatTile / StatusDot / Tag / Toast / Drawer
 ├─ demo.py           一键演示数据
 ├─ lib/              纯逻辑：inventory / inspector / generator / netcalc / portscan /
@@ -60,7 +62,7 @@ src/netwright/
 - OpenFlow 只有编码，没有 TCP 通道（`program_flows` 抛 `UnsupportedOperation`）
 - 存量页面（巡检/生成/盘点/工具）还是老布局，只有设备清单/拓扑/概览/事件/设置/时间线是新版
 - 无多用户、无 RBAC；REST 只监听 127.0.0.1
-- 截图缺失（`docs/screenshots/` 只有 5 张早期图）
+- 截图已刷新（`docs/screenshots/` 29 张，`tools/capture_screens.py` 可一键重出）
 
 ---
 
@@ -84,7 +86,7 @@ class DataTable(tk.Frame):
 - **TDD 骨架已就绪**：`tests/test_widgets.py`（10 项）当前整文件 skip（基线 225 passed / 1 skipped）。
   实现 `widgets.DataTable` 后必须 `pytest tests/test_widgets.py -q` → **10 passed**，且不得修改断言
 - `pytest tests/test_gui_smoke.py -q` 全绿；8 个存量页至少 4 个改用 `DataTable`
-- 手动验收：设备清单/巡检/盘点三页在明暗 × 4 主色切换后布局不塌、行高一致
+- 手动验收：设备清单/巡检/盘点三页在明暗 × 皮肤/强调色切换后布局不塌、行高一致
 
 #### R2 时间线联动
 **目标**：时间线点一行 → 跳到对应页面并定位（事件→事件页、快照→备份历史、意图→运行档案）。
@@ -255,7 +257,7 @@ def to_policies(template: dict, devices: list[dict], inventory) -> list[Policy]
 | 坑 | 症状 | 正确做法 |
 |---|---|---|
 | `bus or EventBus()` | 空总线是 falsy，被悄悄换成新总线，页面收不到事件 | 显式 `bus if bus is not None else EventBus()` |
-| 后台线程直接 `widget.after` | 主循环未运行时 `RuntimeError: main thread is not in main loop`，极端情况挂死 | 非主线程只置脏标记，交给自动刷新 |
+| 后台线程直接 `widget.after` | 主循环未运行时 `RuntimeError: main thread is not in main loop`，极端情况挂死 | 后台线程用 `app.post_ui(...)`；纯数据更新只置脏标记，由主线程轮询刷新 |
 | `demo.clear()` 只删设备 | 演示链路残留在台账，污染真实拓扑 | 设备 + 相关链路一起清 |
 | 事件源字段名不统一 | syslog 用 `device_host`、trap 用 `trap_source`，拓扑不闪 | 匹配时把候选 key 列全 |
 | 快照文件名用秒级时间戳 | 上一份被 prune 后复用同名 → 新快照被自己删掉（真丢数据） | 秒 + 同秒自增序号 + `_prune(protect=刚写入的路径)` |

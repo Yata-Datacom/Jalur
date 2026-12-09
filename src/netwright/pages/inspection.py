@@ -95,8 +95,8 @@ class InspectPage(Page):
         self.tree.tag_configure("st-fail", foreground=theme.err)
         self.tree.tag_configure("st-un", foreground=theme.muted)
         self.tree.bind("<<TreeviewSelect>>", self._show_detail)
-        self.detail = tk.Text(right, bg=theme.code_bg, fg=theme.fg, relief=tk.FLAT, font=FONT_MONO, height=12,
-                              insertbackground=theme.fg)
+        self.detail = tk.Text(right, bg=theme.code_bg, fg=theme.code_fg, relief=tk.FLAT,
+                              font=FONT_MONO, height=12, insertbackground=theme.code_fg)
         self.detail.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
         self.results: list[inspector.DeviceResult] = []
         self.refresh_devices()

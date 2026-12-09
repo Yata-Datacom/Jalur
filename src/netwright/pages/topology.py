@@ -481,9 +481,9 @@ class TopologyPage(Page):
             from netwright.lib.controller import deploy as deploy_mod
             try:
                 topo = deploy_mod.discover_topology(devices)
-                self.app.after(0, lambda: self._discover_done(topo, None))
+                self.app.post_ui(lambda: self._discover_done(topo, None))
             except Exception as exc:      # noqa: BLE001
-                self.app.after(0, lambda e=exc: self._discover_done(None, e))
+                self.app.post_ui(lambda e=exc: self._discover_done(None, e))
 
         threading.Thread(target=worker, daemon=True).start()
 

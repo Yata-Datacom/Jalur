@@ -46,6 +46,14 @@ class ControllerStore:
                                              topic_prefix="")
         self.graph = NetworkGraph()
         self.policies: dict[str, object] = {}
+        # M1 租户资源模型（隔离域：地址 + VRF + VNI）
+        from .tenant import TenantRegistry
+        self.tenants = TenantRegistry()
+        # M3 云侧端点配置（凭据受保护，单独存一份文件，不进控制器状态文件）
+        from .cloud.registry import CloudRegistry
+        self.cloud = CloudRegistry()
+        # 数据目录（REST 侧写云侧配置时要知道往哪儿落盘）
+        self.base_dir: str | None = None
         self.started_at = time.time()
         self.last_topology_at: float | None = None
         self.last_discovery_at: float | None = None
@@ -367,18 +375,24 @@ class ControllerStore:
     # ── 持久化（拓扑与策略，便于重启后仍有上下文；不含凭据）──
     def save(self, base_dir: str) -> bool:
         path = os.path.join(base_dir, FILENAME)
-        payload = {"version": 1,
+        payload = {"version": 2,
                    "saved_at": time.time(),
                    "topology": self.graph.to_dict(),
+                   "tenants": self.tenants.to_dict(),
                    "policies": [p.to_dict() for p in self.recent_policies(200)]}
         tmp = path + ".tmp"
         try:
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, indent=2)
             os.replace(tmp, path)
-            return True
         except OSError:
             return False
+        # 云侧端点单独存一份（凭据受保护，不进控制器状态文件）
+        if not self.cloud.save(base_dir):
+            self.bus.publish("cloud.save_failed",
+                             "云侧端点配置落盘失败（凭据与端点配置未保存）",
+                             severity="warning", source="store")
+        return True
 
     def load(self, base_dir: str) -> bool:
         path = os.path.join(base_dir, FILENAME)
@@ -391,4 +405,14 @@ class ControllerStore:
         with self._lock:
             self.graph.merge(graph)
             self.last_topology_at = payload.get("saved_at")
+            # v2 起带租户；v1 文件没有这个键 -> 保持空租户，不报错
+            raw_tenants = payload.get("tenants")
+            if raw_tenants:
+                try:
+                    from .tenant import TenantRegistry
+                    self.tenants = TenantRegistry.from_dict(raw_tenants)
+                except (ValueError, TypeError):
+                    pass
+        # 云侧端点配置（独立文件，缺文件不算失败）
+        self.cloud.load(base_dir)
         return True

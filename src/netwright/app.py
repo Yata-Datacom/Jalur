@@ -16,7 +16,9 @@ NetWright — SDN 控制器控制台（应用壳）
 """
 from __future__ import annotations
 
+import logging
 import os
+import queue
 import sys
 import tkinter as tk
 from datetime import datetime
@@ -33,6 +35,7 @@ from netwright import demo as demo_mod  # noqa: E402
 from netwright.lib.controller.restapi import ControllerAPI, ControllerState  # noqa: E402
 from netwright.lib.inventory import Inventory  # noqa: E402
 from netwright.lib.migrations import ensure_current  # noqa: E402
+from netwright.icons import ICON_SIZE, draw_icon  # noqa: E402
 from netwright.lib.settings import load_settings, save_settings  # noqa: E402
 from netwright.paths import resource_dir  # noqa: E402
 from netwright.pages import NAV_GROUPS, PAGE_REGISTRY  # noqa: E402
@@ -41,8 +44,8 @@ from netwright.sdn import ControllerStore, EventBus  # noqa: E402
 from netwright.sdn.auth import TokenAuth  # noqa: E402
 from netwright.sdn.backup import ConfigBackup  # noqa: E402
 from netwright.theme import (  # noqa: E402
-    FONT_SMALL, PRIMARY_HUES, SIDEBAR_COLLAPSED_W, SIDEBAR_W, TOPBAR_H,
-    setup_ttk, theme,
+    DEFAULT_SKIN, FONT_SMALL, PRIMARY_HUES, SKINS, SIDEBAR_COLLAPSED_W,
+    SIDEBAR_W, TOPBAR_H, setup_ttk, theme,
 )
 from netwright.widgets import StatusDot  # noqa: E402
 
@@ -54,9 +57,14 @@ PAGE_REFRESH = {
     "inventory": "refresh",
     "inspect": "refresh_devices",
     "discovery": "refresh",
+    "tenants": "refresh",
+    "cloud": "refresh",
 }
 
 AUTO_REFRESH_MS = 10_000       # 10 秒自动刷新（可在顶栏关掉）
+UI_DRAIN_MS = 40                # 后台线程 → 主线程的 UI 投递队列轮询间隔（≤40ms 延迟）
+
+log = logging.getLogger("netwright.app")
 
 
 class LazyPages(dict):
@@ -88,12 +96,25 @@ class NetWrightApp(tk.Tk):
         self.minsize(1080, 700)
         self.base_dir = BASE_DIR
 
+        # ── 后台线程 → 主线程的 UI 投递通道（红线：后台线程不碰 Tk）──
+        # worker 只把回调塞进队列，真正执行由主线程的 _drain_ui_queue 完成。
+        self._ui_queue: queue.Queue = queue.Queue()
+        self._closing = False
+
         # ── 设置（含主题记忆）──
         self.settings = load_settings(BASE_DIR)
         # v4：配置文件 schema 迁移（先备份再补齐，失败不阻止启动）
         self._migration = ensure_current(self.settings, BASE_DIR, save_settings)
-        theme.use_mode(self.settings.get("theme_mode", "dark"),
-                       self.settings.get("theme_hue", "蓝"))
+        # 外观 = 皮肤（外壳 + 内容区 + 强调色）；色相是皮肤内的微调
+        skin = str(self.settings.get("theme_skin") or "").strip()
+        if skin not in SKINS:
+            skin = DEFAULT_SKIN
+            hue = SKINS[skin]["hue"]        # 首次运行：强调色跟随皮肤
+        else:
+            hue = str(self.settings.get("theme_hue") or SKINS[skin]["hue"])
+        theme.use_mode(self.settings.get("theme_mode", "dark"), hue, skin)
+        self.settings["theme_skin"] = theme.skin
+        self.settings["theme_hue"] = theme.hue
         self.configure(bg=theme.bg)
         self.option_add("*Font", ("Microsoft YaHei UI", 10))
         setup_ttk(self)
@@ -118,6 +139,8 @@ class NetWrightApp(tk.Tk):
                                  keep=int(self.settings.get("backup_keep", DEFAULT_KEEP)),
                                  device_keep=self.settings.get("backup_keep_device")))
         save_settings(self.settings, BASE_DIR)
+        # 数据目录：REST 侧写云侧端点配置时要知道往哪儿落盘
+        self.controller_store.base_dir = BASE_DIR
         self.controller_state = ControllerState(self.inventory, self.controller_store)
         self.controller_api = ControllerAPI(self.controller_state,
                                             port=int(self.settings.get("rest_port", 8899)))
@@ -136,6 +159,7 @@ class NetWrightApp(tk.Tk):
         self._tick_clock()
         self._bind_shortcuts()
         self._schedule_auto_refresh()
+        self._schedule_ui_drain()
         self.event_bus.publish("controller.started",
                                f"控制器已启动 · REST v2 就绪于 127.0.0.1:{self.controller_api.port}",
                                source="app", version=__version__)
@@ -173,7 +197,7 @@ class NetWrightApp(tk.Tk):
         self._draw_logo()
         tk.Label(brand, text="NetWright", bg=theme.chrome, fg=theme.chrome_fg,
                  font=("Microsoft YaHei UI", 12, "bold")).pack(side=tk.LEFT, padx=(7, 6))
-        tk.Label(brand, text="SDN", bg=theme.chrome_accent, fg="#FFFFFF",
+        tk.Label(brand, text="SDN", bg=theme.chrome_accent, fg=theme.chrome_accent_fg,
                  font=("Microsoft YaHei UI", 8, "bold"), padx=5, pady=1).pack(side=tk.LEFT)
 
         # 分隔 + 页面标题
@@ -193,17 +217,27 @@ class NetWrightApp(tk.Tk):
         tk.Label(self.top, textvariable=self.var_status, bg=theme.chrome,
                  fg=theme.chrome_muted, font=FONT_SMALL).pack(side=tk.RIGHT, padx=(0, 12))
 
-        self.mb_hue = tk.Menubutton(self.top, text="◈ 主色", bg=theme.chrome,
-                                    fg=theme.chrome_muted, relief=tk.FLAT,
-                                    activebackground=theme.chrome_alt,
-                                    activeforeground=theme.chrome_fg,
-                                    font=FONT_SMALL, cursor="hand2", bd=0)
-        hue_menu = tk.Menu(self.mb_hue, tearoff=0, font=FONT_SMALL)
+        # 一个入口管两件事：皮肤（气质）与强调色（皮肤内的微调）
+        self.mb_look = tk.Menubutton(self.top, text=f"◈ {theme.skin_short}",
+                                     bg=theme.chrome, fg=theme.chrome_muted,
+                                     relief=tk.FLAT, activebackground=theme.chrome_alt,
+                                     activeforeground=theme.chrome_fg,
+                                     font=FONT_SMALL, cursor="hand2", bd=0)
+        look_menu = tk.Menu(self.mb_look, tearoff=0, font=FONT_SMALL)
+        skin_menu = tk.Menu(look_menu, tearoff=0, font=FONT_SMALL)
+        for key, defn in SKINS.items():
+            mark = "●" if key == theme.skin else "○"
+            skin_menu.add_command(label=f"{mark} {defn['label']}",
+                                  command=lambda k=key: self.apply_theme(theme.mode, None, k))
+        look_menu.add_cascade(label="皮肤", menu=skin_menu)
+        hue_menu = tk.Menu(look_menu, tearoff=0, font=FONT_SMALL)
         for hue in PRIMARY_HUES:
             mark = "●" if hue == theme.hue else "○"
-            hue_menu.add_command(label=f"{mark} {hue}色", command=lambda h=hue: self.apply_theme(theme.mode, h))
-        self.mb_hue["menu"] = hue_menu
-        self.mb_hue.pack(side=tk.RIGHT, padx=(0, 6))
+            hue_menu.add_command(label=f"{mark} {hue}色",
+                                 command=lambda h=hue: self.apply_theme(theme.mode, h))
+        look_menu.add_cascade(label="强调色", menu=hue_menu)
+        self.mb_look["menu"] = look_menu
+        self.mb_look.pack(side=tk.RIGHT, padx=(0, 6))
 
         self.btn_mode = tk.Button(self.top, text=self._mode_label(), bg=theme.chrome,
                                   fg=theme.chrome_muted, relief=tk.FLAT, bd=0,
@@ -247,7 +281,7 @@ class NetWrightApp(tk.Tk):
             c.create_oval(nx - 1.1, ny - 1.1, nx + 1.1, ny + 1.1,
                           fill=theme.chrome, outline="")
         c.create_oval(cx - 3.6, cy - 3.6, cx + 3.6, cy + 3.6, fill=accent, outline="")
-        c.create_oval(cx - 1.4, cy - 1.4, cx + 1.4, cy + 1.4, fill="#FFFFFF", outline="")
+        c.create_oval(cx - 1.4, cy - 1.4, cx + 1.4, cy + 1.4, fill=theme.chrome_accent_fg, outline="")
 
     def _build_main(self):
         main = tk.Frame(self, bg=theme.bg)
@@ -294,11 +328,10 @@ class NetWrightApp(tk.Tk):
                 row.pack(fill=tk.X, padx=pad_x, pady=1)
                 bar = tk.Frame(row, bg=theme.chrome_alt, width=3)
                 bar.pack(side=tk.LEFT, fill=tk.Y)
-                icon_lbl = tk.Label(row, text=icon, bg=theme.chrome_alt,
-                                    fg=theme.chrome_muted,
-                                    font=("Microsoft YaHei UI", 11),
-                                    width=3 if collapsed else 2)
-                icon_lbl.pack(side=tk.LEFT, padx=(8 if not collapsed else 0, 0))
+                icon_canvas = tk.Canvas(row, width=ICON_SIZE, height=ICON_SIZE,
+                                        bg=theme.chrome_alt, highlightthickness=0, bd=0)
+                icon_canvas.pack(side=tk.LEFT, padx=(8 if not collapsed else 0, 0))
+                draw_icon(icon_canvas, icon, theme.chrome_muted)
                 text_lbl = None
                 if not collapsed:
                     text_lbl = tk.Label(row, text=label, bg=theme.chrome_alt,
@@ -306,17 +339,18 @@ class NetWrightApp(tk.Tk):
                                         font=("Microsoft YaHei UI", 10), pady=9)
                     text_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(2, 8))
                 else:
-                    icon_lbl.pack_configure(pady=10)
+                    icon_canvas.pack_configure(pady=10)
                 self._nav_items[key] = row
                 row._bar = bar            # type: ignore[attr-defined]
-                row._icon = icon_lbl      # type: ignore[attr-defined]
+                row._icon = icon_canvas   # type: ignore[attr-defined]
+                row._icon_key = icon      # type: ignore[attr-defined]
                 row._text = text_lbl      # type: ignore[attr-defined]
-                for widget in (row, icon_lbl) + ((text_lbl,) if text_lbl else ()):
+                for widget in (row, icon_canvas) + ((text_lbl,) if text_lbl else ()):
                     widget.bind("<Button-1>", lambda _e, k=key: self.show(k))
                     widget.bind("<Enter>", lambda _e, k=key: self._hover_nav(k, True))
                     widget.bind("<Leave>", lambda _e, k=key: self._hover_nav(k, False))
         tk.Label(self.rail, text=f"v{__version__}", bg=theme.chrome_alt,
-                 fg="#546A80", font=("Microsoft YaHei UI", 8)).pack(side=tk.BOTTOM, pady=10)
+                 fg=theme.chrome_faint, font=("Microsoft YaHei UI", 8)).pack(side=tk.BOTTOM, pady=10)
 
     def _hover_nav(self, key: str, entering: bool):
         row = self._nav_items.get(key)
@@ -343,9 +377,11 @@ class NetWrightApp(tk.Tk):
                 except tk.TclError:
                     pass
             row._bar.config(bg=theme.chrome_accent if active else bg)  # type: ignore[attr-defined]
-            row._icon.config(fg=theme.chrome_fg if active else theme.chrome_muted)  # type: ignore[attr-defined]
+            # 图标是 Canvas：换色要重画，不能像 Label 那样 config(fg=…)
+            draw_icon(row._icon, row._icon_key,  # type: ignore[attr-defined]
+                      theme.chrome_fg if active else theme.chrome_muted)
             if row._text is not None:  # type: ignore[attr-defined]
-                row._text.config(fg=theme.chrome_fg if active else "#B7C7D8",  # type: ignore[attr-defined]
+                row._text.config(fg=theme.chrome_fg if active else theme.chrome_muted,  # type: ignore[attr-defined]
                                  font=("Microsoft YaHei UI", 10, "bold" if active else "normal"))
 
     def toggle_nav(self):
@@ -364,12 +400,14 @@ class NetWrightApp(tk.Tk):
     def toggle_mode(self):
         self.apply_theme("dark" if theme.mode == "light" else "light", theme.hue)
 
-    def apply_theme(self, mode_or_name: str, hue: str | None = None):
+    def apply_theme(self, mode_or_name: str, hue: str | None = None,
+                    skin: str | None = None):
         mode = mode_or_name if mode_or_name in ("light", "dark") else (
             "light" if ("浅" in mode_or_name or "亮" in mode_or_name) else "dark")
-        theme.use_mode(mode, hue)
+        theme.use_mode(mode, hue, skin)
         self.settings["theme_mode"] = theme.mode
         self.settings["theme_hue"] = theme.hue
+        self.settings["theme_skin"] = theme.skin
         save_settings(self.settings, BASE_DIR)
         setup_ttk(self)
         self.configure(bg=theme.bg)
@@ -393,7 +431,8 @@ class NetWrightApp(tk.Tk):
             old_main.destroy()
 
         self.show(self._active_key if self._active_key in PAGE_REGISTRY else "dashboard")
-        self.set_status(f"主题已切换：{'深色' if theme.mode == 'dark' else '浅色'} · {theme.hue}色")
+        self.set_status(f"外观已切换：{theme.skin_label} · {theme.hue}色 · "
+                        f"{'深色' if theme.mode == 'dark' else '浅色'}")
 
     # ══════════════════════════════════════════════════════════════════
     # 工作区切换
@@ -495,6 +534,42 @@ class NetWrightApp(tk.Tk):
             if self.auto_refresh:
                 self._schedule_auto_refresh()
 
+    # ── 后台线程 → 主线程的 UI 投递（唯一入口）────────────────────
+    def post_ui(self, fn, *args, **kwargs):
+        """把一个 UI 回调投递到主线程执行——后台线程更新界面的唯一入口。
+
+        只做 ``queue.put``（线程安全），不碰任何 Tk 对象；
+        真正执行发生在主线程的 ``_drain_ui_queue`` 里。
+        """
+        if self._closing:
+            return
+        self._ui_queue.put((fn, args, kwargs))
+
+    def _schedule_ui_drain(self):
+        try:
+            self.after(UI_DRAIN_MS, self._drain_ui_queue)
+        except tk.TclError:
+            pass
+
+    def _drain_ui_queue(self):
+        """主线程取走后台线程投递的回调并执行。
+
+        定时器只在主线程里续期；窗口关闭后遇到 TclError 即停止，不再重排。
+        """
+        try:
+            while True:
+                fn, args, kwargs = self._ui_queue.get_nowait()
+                try:
+                    fn(*args, **kwargs)
+                except tk.TclError:
+                    pass        # 控件已销毁：丢弃该回调
+                except Exception:      # noqa: BLE001  单个回调失败不拖垮界面
+                    log.exception("UI 回调执行失败")
+        except queue.Empty:
+            pass
+        if not self._closing:
+            self._schedule_ui_drain()
+
     # ── 帮助 / 快捷键 ─────────────────────────────────────────────
     def open_help(self):
         return show_help(self)
@@ -544,6 +619,7 @@ class NetWrightApp(tk.Tk):
         self.after(30_000, self._tick_clock)
 
     def _on_close(self):
+        self._closing = True
         self._cancel_auto_refresh()
         dialog = getattr(self, "_help_dialog", None)
         if dialog is not None:

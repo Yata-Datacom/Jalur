@@ -46,22 +46,36 @@ tk.Tk.__init__ = _retried_tk_init
 
 
 @pytest.fixture(scope="module")
-def app():
+def app(tmp_path_factory):
     """模块级单实例：构建一次主窗口，所有冒烟用例共用（避免反复创建 Tk）。
+
+    数据目录在**建 app 之前**就指到临时目录——否则模块级夹具比函数级的
+    isolated_data 先跑，app 会去读（并改写）仓库里开发者自己的
+    netwright_devices.json / netwright_settings.json / netwright_controller.json。
 
     无显示环境（如 Linux CI 无 X server）自动跳过整个模块。
     """
+    base = str(tmp_path_factory.mktemp("netwright_app"))
+    mp = pytest.MonkeyPatch()
+    mp.setattr("netwright.lib.inventory._base_dir", lambda: base)
+    mp.setattr("netwright.lib.controller.deploy._base_dir", lambda: base)
+    mp.setattr("netwright.app.BASE_DIR", base)
     try:
         from netwright.app import NetWrightApp
     except tk.TclError as e:
+        mp.undo()
         pytest.skip(f"GUI 不可用（无显示环境）: {e}")
     try:
         app = NetWrightApp()
     except tk.TclError as e:
+        mp.undo()
         pytest.skip(f"GUI 不可用（无显示环境）: {e}")
     app.withdraw()
-    yield app
-    app.destroy()
+    try:
+        yield app
+    finally:
+        app.destroy()
+        mp.undo()
 
 
 @pytest.fixture(autouse=True)

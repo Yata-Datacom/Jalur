@@ -116,13 +116,27 @@ def test_smoke_theme_switch_no_layout_leak(app):
 
 
 def test_smoke_theme_light_tokens(app):
-    """亮色方案：切到亮色后 bg 为浅色（#f 开头）。"""
+    """亮色方案：切到亮色后内容区变浅，强调色跟到所选色相。"""
+    from netwright.theme import PRIMARY_HUES, theme as t
     app.apply_theme("light", "蓝")
-    from netwright.theme import theme as t
-    assert t.mode == "light" and t.bg == "#F5F7FA" and t.accent == "#2570F2"
+    assert t.mode == "light"
+    assert t.bg.upper().startswith("#F"), f"亮色模式底色应该浅：{t.bg}"
+    assert t.accent == PRIMARY_HUES["蓝"]["light"]
     app.apply_theme("dark", "蓝")
-    from netwright.theme import theme as t2
-    assert t2.mode == "dark"
+    assert t.mode == "dark"
+
+
+def test_smoke_theme_skin_switch(app):
+    """换皮肤：外壳色变、强调色跟到该皮肤默认；重建外壳不泄漏框架。"""
+    from netwright.theme import SKINS, theme as t
+    before = len(app.winfo_children())
+    app.apply_theme("dark", None, "sea")
+    assert t.skin == "sea"
+    assert t.hue == SKINS["sea"]["hue"]
+    assert t.chrome == SKINS["sea"]["chrome"]["chrome"]
+    app.apply_theme("dark", None, "glacier")
+    assert t.skin == "glacier"
+    assert len(app.winfo_children()) == before, "换皮肤后根级框架泄漏"
 
 
 def test_smoke_settings_persistence(app, tmp_path):
@@ -651,6 +665,33 @@ def test_smoke_restore_backup_dialog_flow(app, tmp_path, monkeypatch):
         dialog.destroy()
     finally:
         app.controller_store.backups = original
+
+
+def test_smoke_inventory_warns_on_plaintext_credentials(app, monkeypatch):
+    """凭据降级为明文落盘时，设备清单页必须弹窗告知（弹窗 mock，不挂起）。"""
+    import base64
+
+    from netwright.lib import secrets
+    from netwright.lib.inventory import Device
+
+    monkeypatch.setattr(
+        secrets, "protect",
+        lambda v: "plain:" + base64.b64encode(v.encode("utf-8")).decode("ascii"))
+    boxes = []
+    monkeypatch.setattr("netwright.pages.inventory.messagebox.showwarning",
+                        lambda *a, **k: boxes.append(a))
+
+    app.inventory.devices = []
+    app.inventory.add(Device(host="192.0.2.66", vendor="huawei",
+                             username="u", password="Pass@123"))
+    assert app.inventory.protect_warning, "明文落盘时清单层必须留下告警"
+
+    page = app.pages["inventory"]
+    page._warn_plaintext()
+    assert boxes, "明文落盘时界面必须弹窗告知"
+    assert boxes[0][0] == "凭据未加密"
+    assert "192.0.2.66" in boxes[0][1]
+    assert "明文" in boxes[0][1]
 
 
 def test_smoke_restore_backup_dialog_requires_selection(app, tmp_path, monkeypatch):

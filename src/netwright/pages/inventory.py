@@ -184,9 +184,9 @@ class InventoryPage(Page):
             try:
                 for d in self.app.inventory.devices:
                     d._alive = portscan.ping_host(d.host, timeout_ms=800).alive
-                self.app.after(0, self.refresh)
-            except tk.TclError:
-                pass  # 窗口已关闭，放弃回调
+                self.app.post_ui(self.refresh)
+            except Exception:      # noqa: BLE001  探测异常时放弃本轮刷新，不拖垮后台线程
+                pass
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -335,6 +335,7 @@ class InventoryPage(Page):
                 self.refresh()
                 self.app.refresh_dashboard()
                 toast(self.app, "设备已保存", "ok")
+                self._warn_plaintext()
 
             self.after(180, commit)   # 短暂 loading 视觉反馈
 
@@ -342,6 +343,14 @@ class InventoryPage(Page):
         WButton(save_btn_holder, text="取消", command=drawer.close).pack(
             side=tk.RIGHT, padx=(8, 0))
         save_btn.pack(side=tk.RIGHT)
+
+    def _warn_plaintext(self):
+        """凭据降级为明文落盘时必须明确告知——静默降级等于密码裸奔。"""
+        msg = getattr(self.app.inventory, "protect_warning", "")
+        if msg:
+            messagebox.showwarning(
+                "凭据未加密",
+                msg + "\n\n请确认该文件所在目录的访问权限，或改在受控环境使用。")
 
     # ── 导入/导出/删除 ──
     def import_csv(self):
@@ -356,6 +365,7 @@ class InventoryPage(Page):
         self.app.refresh_dashboard()
         if added:
             toast(self.app, f"导入 {added} 台设备", "ok")
+        self._warn_plaintext()
         if warns:
             messagebox.showwarning("导入完成（含告警）",
                                    f"导入 {added} 台设备\n" + "\n".join(warns[:8]))
@@ -410,7 +420,7 @@ class InventoryPage(Page):
                 except OSError as exc:
                     results.append(f"✖ {device.display_name}: {device.host}:{port} "
                                    f"不可达（{friendly_error(exc)}）")
-            self.app.after(0, self._test_done, results)
+            self.app.post_ui(self._test_done, results)
 
         self.app.set_status(f"正在测试 {len(devices)} 台设备的连通性…")
         threading.Thread(target=worker, daemon=True).start()
@@ -460,7 +470,7 @@ class InventoryPage(Page):
                                     entry["changed"]))
                 except Exception as exc:      # noqa: BLE001
                     results.append((device.display_name, False, friendly_error(exc), False))
-            self.app.after(0, self._backup_done, results)
+            self.app.post_ui(self._backup_done, results)
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -541,7 +551,7 @@ class BackupHistoryDialog(tk.Toplevel):
 
         right = tk.Frame(body, bg=theme.panel)
         right.grid(row=0, column=1, sticky="nsew")
-        self.diff_text = tk.Text(right, bg=theme.code_bg, fg="#D7E2F2", relief=tk.FLAT,
+        self.diff_text = tk.Text(right, bg=theme.code_bg, fg=theme.code_fg, relief=tk.FLAT,
                                  font=("Consolas", 9), wrap="none", bd=0,
                                  highlightthickness=0, padx=10, pady=8)
         self.diff_text.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
@@ -600,7 +610,7 @@ class BackupHistoryDialog(tk.Toplevel):
                 from netwright.lib.errors import friendly_error
 
                 result = {"error": friendly_error(exc), "diff": ""}
-            self.app.after(0, lambda: self._show_live(result))
+            self.app.post_ui(lambda: self._show_live(result))
 
         threading.Thread(target=worker, daemon=True).start()
 

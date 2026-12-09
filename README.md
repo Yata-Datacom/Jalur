@@ -14,7 +14,7 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 <a href="https://github.com/Yata-Datacom/NetWright/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/NetWright/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-396%20passed-8FBCBB?style=for-the-badge" alt="396 tests" />
+<img src="https://img.shields.io/badge/tests-504%20passed-8FBCBB?style=for-the-badge" alt="504 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
@@ -33,7 +33,7 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 
 **⬇️ Download:** [Releases](https://github.com/Yata-Datacom/NetWright/releases) — single-file Windows exe, no install, no Python.
 
-**v4.0.2** · [CHANGELOG](CHANGELOG.md) · [User guide](docs/USER_GUIDE.md) · [Development & Tests](#-development)
+**v4.5.0** · [CHANGELOG](CHANGELOG.md) · [User guide](docs/USER_GUIDE.md) · [Development & Tests](#-development)
 
 ---
 
@@ -88,6 +88,14 @@ pip install -e .          # then start with: netwright
   <img src="docs/screenshots/dashboard-dark.png" width="920" alt="NetWright dashboard (dark)" />
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/tenants-dark.png" width="920" alt="NetWright tenants & isolation domains (dark)" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/cloud-dark.png" width="920" alt="NetWright cloud on-ramp & overlap check (dark)" />
+</p>
+
 ---
 
 ## 🗺️ Feature map
@@ -97,6 +105,8 @@ pip install -e .          # then start with: netwright
 | **Dashboard** | KPIs, recent events, controller status, vendor mix, quick links | everyone (home) |
 | **Topology** | force-directed / ring / layered layouts, zoom & pan, node inspector, search and "managed only" filter | seeing the network structure |
 | **Intent & Policy** | intent catalog (parameterised → run records) → Dry-Run → **run records (deploy / verify / rollback)** → audit; REST v1/v2 | bulk configuration changes |
+| **Tenants & isolation domains** | register isolation domains (preview first, then commit), conflict scan, fabric role detection, cross-device orchestration preview | one physical fabric, many isolated tenants |
+| **Cloud on-ramp** | read-only K8s / OpenStack endpoints (encrypted credentials), pull cloud networks, **overlap check against tenant address pools** | catching the overlap that blackholes traffic |
 | **Events** | event stream (level filter), southbound channel capabilities, deploy audit | troubleshooting and accountability |
 | **Device inventory** | CRUD, CSV import/export, liveness probe, connection test, **config backup**, batch actions | ledger maintenance |
 | **Asset discovery** | seed devices → LLDP/ARP → protocol probing → known/new correlation | knowing what you actually own |
@@ -276,6 +286,8 @@ CI: `.github/workflows/ci.yml` (test matrix + doc-consistency jobs).
 
 ## 🗺️ Roadmap
 
+- 云网融合方向与里程碑 → **[docs/ROADMAP_CLOUD_SDN.md](docs/ROADMAP_CLOUD_SDN.md)**
+
 - [x] v3.9 console shell + topology canvas + event bus + policy compilation + southbound skeleton + REST v2
 - [x] v3.17 troubleshooting timeline; v3.18 OpenFlow 1.3 flow_mod encoding + event sources / drift / audit
 - [x] v3.19–3.29 (2026-11-02): unified list widget + lazy page construction (cold start −87%),
@@ -286,6 +298,9 @@ CI: `.github/workflows/ci.yml` (test matrix + doc-consistency jobs).
   OpenFlow TCP channel (os-ken optional), reverse-template from a live config (forced sanitisation)
 - [x] v4.0.x (2026-11-05): config schema migration + frozen REST v4 contract + upgrade/API docs,
   repo engineering (CI on two OSes × two Pythons, version/link/README guards), first public release
+- [x] v4.1–4.3 (2026-12-08): cloud-network convergence **M1 tenant resource model** +
+  **M2 fabric orchestration** (role detection, cross-device plan, consistency checks),
+  plus a unified visual baseline (hand-drawn sidebar icons, three-tier colour system)
 - [ ] RESTCONF write path + NETCONF `edit-config` (SONiC / cloud-network gear first)
 - [ ] OpenFlow packet-in events (R5 already ships the transport; install os-ken to use flow push)
 

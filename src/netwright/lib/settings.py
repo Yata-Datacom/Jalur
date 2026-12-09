@@ -9,7 +9,10 @@ FILENAME = "netwright_settings.json"
 LEGACY_FILENAME = "netforge_settings.json"    # 3.4 更名前的旧文件，首次启动自动迁移
 DEFAULTS = {
     "theme_mode": "dark",
-    "theme_hue": "蓝",
+    # 外观 = 皮肤（外壳 + 内容区 + 强调色）；theme_skin 为空 = 首次启动，
+    # 用默认皮肤（theme.DEFAULT_SKIN），theme_hue 为空 = 跟随皮肤默认强调色
+    "theme_skin": "",
+    "theme_hue": "",
     "rest_port": 8899,
     "last_page": "dashboard",
     "auto_refresh": True,

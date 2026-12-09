@@ -95,15 +95,15 @@ class ControllerPage(Page):
         btns.pack(fill=tk.X, pady=(0, 8))
         WButton(btns, text="① Dry-Run 预览", bg=theme.accent,
                 command=self.dry_run).pack(side=tk.LEFT)
-        self.btn_apply = WButton(btns, text="② 确认下发", bg=theme.warn, fg="#1c1200",
+        self.btn_apply = WButton(btns, text="② 确认下发", bg=theme.warn, fg=theme.on(theme.warn),
                                  state=tk.DISABLED, command=self.apply)
         self.btn_apply.pack(side=tk.LEFT, padx=(8, 0))
         self.var_intent = tk.StringVar(value="")
         tk.Label(btns, textvariable=self.var_intent, bg=theme.panel, fg=theme.muted,
                  font=FONT_SMALL).pack(side=tk.RIGHT)
 
-        self.preview = tk.Text(bottom.body, bg=theme.code_bg, fg="#D7E2F2", relief=tk.FLAT,
-                               font=FONT_MONO, height=14, insertbackground=theme.fg,
+        self.preview = tk.Text(bottom.body, bg=theme.code_bg, fg=theme.code_fg, relief=tk.FLAT,
+                               font=FONT_MONO, height=14, insertbackground=theme.code_fg,
                                highlightthickness=0, bd=0, padx=10, pady=8)
         self.preview.pack(fill=tk.BOTH, expand=True)
         self.preview.tag_config("dev", foreground=theme.chrome_accent,
@@ -210,12 +210,12 @@ class ControllerPage(Page):
 
         def worker():
             result = deploy_mod.apply(key, intent, devices, progress=self._apply_progress)
-            self.app.after(0, lambda: self._apply_done(result))
+            self.app.post_ui(lambda: self._apply_done(result))
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _apply_progress(self, done, total):
-        self.app.after(0, lambda: self.var_intent.set(f"下发中… {done}/{total}"))
+        self.app.post_ui(lambda: self.var_intent.set(f"下发中… {done}/{total}"))
 
     def _apply_done(self, result):
         self.btn_apply.config(state=tk.NORMAL)
@@ -621,7 +621,7 @@ class ControllerPage(Page):
                     result = lifecycle.rollback(run)
             except Exception as exc:      # noqa: BLE001
                 result = {"ok": False, "error": str(exc)}
-            self.app.after(0, lambda: self._run_done(action, result))
+            self.app.post_ui(lambda: self._run_done(action, result))
 
         self.app.set_status(f"正在 {action}：{run.device}")
         threading.Thread(target=worker, daemon=True).start()

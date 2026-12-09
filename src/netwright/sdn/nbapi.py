@@ -117,6 +117,205 @@ def _intent_action(store, body: dict, action: str) -> tuple[int, dict]:
     return (200 if ok else 422), {"ok": ok, "results": results}
 
 
+def _tenant_route(store, method: str, route: str, body: dict) -> tuple[int, dict]:
+    """租户资源模型（M1）的 REST 路由。
+
+    只读 / 规划 / 登记三件事；命令编译与下发不在这里（那走意图目录与生命周期）。
+    """
+    from .tenant import Tenant
+
+    registry = getattr(store, "tenants", None)
+    if registry is None:
+        return 503, {"ok": False, "message": "租户注册表未初始化"}
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "message": "请求体必须是 JSON 对象"}
+
+    if method == "GET":
+        if route == "/conflicts":
+            return 200, {"ok": True, "conflicts": registry.conflicts()}
+        return 200, {"ok": True,
+                     "tenants": [t.to_dict() for t in registry.all()],
+                     "conflicts": registry.conflicts(),
+                     "vni_free": registry.pool.free_count()}
+
+    if method != "POST":
+        return 405, {"ok": False, "message": "方法不支持"}
+
+    name = str(body.get("name") or "").strip()
+    if not name:
+        return 400, {"ok": False, "message": "缺少租户名 name"}
+    raw_vni = body.get("vni")
+    if raw_vni not in (None, ""):
+        try:
+            int(raw_vni)
+        except (TypeError, ValueError):
+            return 400, {"ok": False, "message": f"vni 必须是整数：{raw_vni!r}"}
+    raw_vlan = body.get("vlan")
+    vlan = None
+    if raw_vlan not in (None, ""):
+        try:
+            vlan = int(raw_vlan)
+        except (TypeError, ValueError):
+            return 400, {"ok": False, "message": f"vlan 必须是整数：{raw_vlan!r}"}
+        if not (1 <= vlan <= 4094):
+            return 400, {"ok": False, "message": f"vlan 取值应在 1-4094：{vlan}"}
+
+    if route == "/tenants/plan":
+        try:
+            plan = registry.plan(
+                name, str(body.get("desc") or ""),
+                str(body.get("vrf") or ""), str(body.get("rd") or ""),
+                body.get("pools") or (), body.get("tags") or (),
+                body.get("vni"), vlan)
+        except (TypeError, ValueError) as exc:
+            return 400, {"ok": False, "message": str(exc)}
+        return 200, {"ok": plan["ok"], **plan}
+
+    if route == "/tenants":
+        tenant = Tenant(name=name, desc=str(body.get("desc") or ""),
+                        vrf=str(body.get("vrf") or ""), rd=str(body.get("rd") or ""),
+                        vni=body.get("vni"), vlan=vlan,
+                        pools=tuple(body.get("pools") or ()),
+                        tags=tuple(body.get("tags") or ()))
+        try:
+            created = registry.add(tenant)
+        except ValueError as exc:
+            return 409, {"ok": False, "message": str(exc)}
+        return 200, {"ok": True, "tenant": created.to_dict()}
+
+    return 404, {"ok": False, "message": "未知端点"}
+
+
+def _fabric_route(store, method: str, route: str, body: dict) -> tuple[int, dict]:
+    """fabric 识别与租户编排（M2）。
+
+    GET  /api/v2/fabric        —— 当前识别出的 spine / leaf / border 与告警
+    POST /api/v2/fabric/plan   —— 把租户编排成跨设备策略（预演，不落设备）
+    """
+    from .fabric import detect_fabric, plan_tenant
+
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "message": "请求体必须是 JSON 对象"}
+
+    fabric = detect_fabric(store.graph, store.inventory)
+    if method == "GET":
+        return 200, {"ok": True, **fabric}
+    if method != "POST":
+        return 405, {"ok": False, "message": "方法不支持"}
+    if route != "/fabric/plan":
+        return 404, {"ok": False, "message": "未知端点"}
+
+    name = str(body.get("tenant") or "").strip()
+    registry = getattr(store, "tenants", None)
+    tenant = registry.get(name) if registry is not None else None
+    if tenant is None:
+        return 404, {"ok": False, "message": f"租户 {name} 不存在"}
+    devices = {d.display_name: d for d in getattr(store.inventory, "devices", [])}
+    plan = plan_tenant(fabric, tenant, body, devices, store.compiler, registry=registry)
+    return 200, plan
+
+
+def _cloud_route(store, method: str, route: str, body: dict) -> tuple:
+    """云侧 on-ramp（M3）：端点配置 + 只读拉取 + 与租户网段的重叠比对。
+
+    GET  /api/v2/cloud/endpoints   —— 列出云侧端点（不含凭据）
+    POST /api/v2/cloud/endpoints   —— 新增/覆盖端点（凭据加密后落盘）
+    POST /api/v2/cloud/remove      —— 删除端点
+    POST /api/v2/cloud/pull        —— 只读拉取云侧网段
+    POST /api/v2/cloud/compare     —— 拉取并与租户地址池做重叠比对
+
+    云侧一律只读：这里没有任何往云里写的路由，也没有从云侧下发配置的路由。
+    """
+    from .cloud import CloudEndpoint, CloudError, build_adapter, compare_overlaps
+    from .cloud.registry import protect_secret
+
+    registry = getattr(store, "cloud", None)
+    if registry is None:
+        return 503, {"ok": False, "message": "云侧端点注册表未初始化"}
+
+    if method == "GET":
+        if route == "/cloud/endpoints":
+            return 200, {"ok": True,
+                         "endpoints": [e.public_dict() for e in registry.all()]}
+        return 404, {"ok": False, "message": "未知端点"}
+
+    if method != "POST":
+        return 405, {"ok": False, "message": "方法不支持"}
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "message": "请求体必须是 JSON 对象"}
+
+    def _save() -> tuple:
+        base_dir = getattr(store, "base_dir", None)
+        if not base_dir:
+            return 503, {"ok": False, "message": "未配置数据目录，无法保存云侧端点"}
+        if not registry.save(base_dir):
+            return 500, {"ok": False, "message": "云侧端点落盘失败"}
+        return 200, {"ok": True}
+
+    if route == "/cloud/endpoints":
+        name = str(body.get("name") or "").strip()
+        kind = str(body.get("kind") or "").strip().lower()
+        plain = str(body.get("secret") or "")
+        if plain:
+            token, downgrade = protect_secret(plain)
+        else:
+            # 不带凭据 = 保持原凭据（和界面上的"留空表示不改"一致）
+            existing = registry.get(name)
+            token = existing.secret if existing else ""
+            downgrade = ""
+        endpoint = CloudEndpoint(
+            name=name, kind=kind, url=str(body.get("url") or ""),
+            secret=token, username=str(body.get("username") or ""),
+            project=str(body.get("project") or ""), domain=str(body.get("domain") or ""),
+            region=str(body.get("region") or ""), ca_file=str(body.get("ca_file") or ""),
+            verify=bool(body.get("verify", True)),
+            incluster=bool(body.get("incluster", False)))
+        try:
+            registry.upsert(endpoint)
+        except ValueError as exc:
+            return 400, {"ok": False, "message": str(exc)}
+        status, payload = _save()
+        if status != 200:
+            return status, payload
+        payload["endpoint"] = endpoint.public_dict()
+        if downgrade:
+            payload["warning"] = f"凭据未能加密，已按明文保存：{downgrade}"
+        return status, payload
+
+    if route == "/cloud/remove":
+        name = str(body.get("name") or "").strip()
+        if not name:
+            return 400, {"ok": False, "message": "缺少端点名"}
+        if not registry.remove(name):
+            return 404, {"ok": False, "message": f"端点 {name} 不存在"}
+        return _save()
+
+    if route in ("/cloud/pull", "/cloud/compare"):
+        name = str(body.get("name") or "").strip()
+        endpoint = registry.get(name)
+        if endpoint is None:
+            return 404, {"ok": False, "message": f"端点 {name} 不存在"}
+        try:
+            adapter = build_adapter(endpoint)
+            clouds = adapter.networks()
+        except ValueError as exc:
+            return 400, {"ok": False, "message": str(exc)}
+        except CloudError as exc:
+            return 502, {"ok": False, "message": str(exc)}
+        networks = [c.to_dict() for c in clouds]
+        if route == "/cloud/pull":
+            return 200, {"ok": True, "endpoint": name,
+                         "networks": networks,
+                         "warnings": list(getattr(adapter, "warnings", []))}
+        tenants = getattr(store, "tenants", None)
+        result = compare_overlaps(list(tenants.all()) if tenants else [], clouds)
+        return 200, {"ok": True, "endpoint": name, "networks": networks,
+                     "warnings": list(getattr(adapter, "warnings", [])),
+                     **result}
+
+    return 404, {"ok": False, "message": "未知端点"}
+
+
 def dispatch(store, method: str, path: str, body: dict | None = None,
              headers: dict | None = None, client: str = "") -> tuple[int, dict]:
     """执行一条 v2 请求；返回 (HTTP 状态码, JSON 载荷)。
@@ -156,6 +355,15 @@ def dispatch(store, method: str, path: str, body: dict | None = None,
                          "hint": "请求头加 Authorization: Bearer <token>（GUI「REST API」页可查看）"}
 
     route = route[len(API_PREFIX):] or "/"
+
+    # 租户资源模型（M1）：独立前缀，GET / POST 在这里分流
+    if route.startswith("/tenants") or route == "/conflicts":
+        return _tenant_route(store, method, route, body)
+    if route.startswith("/fabric"):
+        return _fabric_route(store, method, route, body)
+    # 云侧 on-ramp（M3）：端点配置 + 只读拉取 + 重叠比对
+    if route.startswith("/cloud"):
+        return _cloud_route(store, method, route, body)
 
     if method == "GET":
         if route in ("/health", "/"):

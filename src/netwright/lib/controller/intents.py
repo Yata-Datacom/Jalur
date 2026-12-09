@@ -253,6 +253,80 @@ INTENTS: dict[str, dict] = {
             ],
         },
     },
+
+    # ────────────────── M2 fabric：租户接入与 EVPN 邻居 ──────────────────
+    # 命令表按华为 VRP / H3C Comware / 思科 NX-OS 语法编写，**未在真机上验证**——
+    # 首次下发前请务必先看 Dry-Run 预览。
+    "tenant_vlan_bind": {
+        "spec": IntentSpec("tenant_vlan_bind", "租户 VLAN/VNI 绑定",
+                           "在 leaf 上为租户建 VLAN、绑定 VNI 与分布式网关（anycast）",
+                           [FieldSpec("vlan_id", "VLAN ID", type="int"),
+                            FieldSpec("vni", "VNI", type="int"),
+                            FieldSpec("gateway", "网关地址"),
+                            FieldSpec("prefix", "掩码长度", type="int"),
+                            FieldSpec("vrf", "VRF", required=False)]),
+        "render": {
+            "huawei": lambda p, dev: (
+                [f"vlan {p['vlan_id']}",
+                 f" vxlan vni {p['vni']}",
+                 f"interface Vlanif{p['vlan_id']}",
+                 f" ip address {p['gateway']} {p['prefix']}"]
+                + ([f" vpn-instance {p['vrf']}"] if p.get("vrf") else [])
+            ),
+            "h3c": lambda p, dev: (
+                [f"vlan {p['vlan_id']}",
+                 f" vxlan vni {p['vni']}",
+                 f"interface Vlan-interface{p['vlan_id']}",
+                 f" ip address {p['gateway']} {p['prefix']}"]
+                + ([f" vpn-instance {p['vrf']}"] if p.get("vrf") else [])
+            ),
+            "cisco": lambda p, dev: [
+                f"vlan {p['vlan_id']}",
+                f" vn-segment {p['vni']}",
+                f"interface Vlan{p['vlan_id']}",
+                " no shutdown",
+                f" ip address {p['gateway']}/{p['prefix']}",
+                " fabric forwarding mode anycast-gateway",
+            ],
+        },
+    },
+    "fabric_evpn_peer": {
+        "spec": IntentSpec("fabric_evpn_peer", "BGP EVPN 邻居",
+                           "在 fabric 内建立 BGP EVPN 邻居；spine 侧带路由反射",
+                           [FieldSpec("neighbor_ip", "对端 Loopback"),
+                            FieldSpec("asn", "BGP AS", type="int"),
+                            FieldSpec("reflect", "路由反射", type="choice",
+                                      required=False, default="no", choices=["yes", "no"])]),
+        "render": {
+            "huawei": lambda p, dev: (
+                [f"bgp {p['asn']} instance evpn",
+                 f" peer {p['neighbor_ip']} as-number {p['asn']}",
+                 " l2vpn-family evpn",
+                 f"  peer {p['neighbor_ip']} enable",
+                 f"  peer {p['neighbor_ip']} advertise encap-type vxlan"]
+                + ([f"  peer {p['neighbor_ip']} reflect-client"]
+                   if p.get("reflect") == "yes" else [])
+            ),
+            "h3c": lambda p, dev: (
+                [f"bgp {p['asn']}",
+                 f" peer {p['neighbor_ip']} as-number {p['asn']}",
+                 " address-family l2vpn evpn",
+                 f"  peer {p['neighbor_ip']} enable"]
+                + ([f"  peer {p['neighbor_ip']} reflect-client"]
+                   if p.get("reflect") == "yes" else [])
+            ),
+            "cisco": lambda p, dev: (
+                [f"router bgp {p['asn']}",
+                 f" neighbor {p['neighbor_ip']} remote-as {p['asn']}",
+                 f" neighbor {p['neighbor_ip']} update-source loopback0",
+                 " address-family l2vpn evpn",
+                 f"  neighbor {p['neighbor_ip']} activate",
+                 f"  neighbor {p['neighbor_ip']} send-community extended"]
+                + ([f"  neighbor {p['neighbor_ip']} route-reflector-client"]
+                   if p.get("reflect") == "yes" else [])
+            ),
+        },
+    },
 }
 
 

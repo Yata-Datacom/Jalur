@@ -191,9 +191,20 @@ Since v3.9 the UI uses a **controller console** layout (aligned with SDN console
 - The right side of the top bar also has an **"Auto 10s" checkbox** (on by default) and a **"? Guide"** button
 - The top bar shows the **last refresh time** (e.g. `19:42:07`); if the numbers stop moving, look here first
 - Shortcuts: `F5` refresh the current page, `Ctrl+H` open the guide, `Ctrl+1…9` switch workspace, `Esc` close dialogs
-- The sidebar is 224px wide, in three groups "Controller / Resources / Operations"; click ☰ to collapse it into a 64px icon strip (remembered in settings)
+- The sidebar is 224px wide, in five groups "Controller / Cloud-network / Resources / Operations / System"; click ☰ to collapse it into a 64px icon strip (remembered in settings)
 - In light and dark modes **both the top bar and the sidebar stay dark**; only the content area and the primary colour switch — this is the common practice for console-style products
 - All config/inventory/audit/controller snapshot files are stored next to the exe (or in the source root)
+- The **Cloud-network → Tenants & isolation domains** workspace models an isolation domain as
+  address pool + VRF + VNI (+ VLAN): list, preview (read-only) then register a tenant,
+  see the detected spine/leaf roles, and run a cross-device orchestration preview that compiles
+  the per-device commands and six consistency checks — **compiles only, never pushes**
+- The **Cloud-network → Cloud on-ramp** workspace connects cloud endpoints read-only
+  (Kubernetes via Bearer token or in-cluster service-account token; OpenStack via Keystone
+  username/password/project) and pulls cloud networks — K8s service addresses and
+  NetworkPolicies, OpenStack Neutron subnets — then **compares every cloud CIDR against the
+  tenant address pools** and highlights the overlaps. Credentials are DPAPI-encrypted into a
+  separate file (`netwright_cloud.json`) and never enter the controller state file.
+  There is no write path into the cloud, and nothing is pushed from the cloud side
 
 ### 2.1 Topology workspace (the controller's main view)
 
@@ -270,6 +281,10 @@ These are not decorative; they all serve one goal — "not being lost the first 
 
 The device and credential centre shared by every module. **Passwords are encrypted at rest with Windows DPAPI** (decryptable by the current user only;
 moving to another machine or another user cannot decrypt them — this is expected security behaviour).
+
+> If DPAPI is unavailable (non-Windows, or the DPAPI call fails), saving a device pops up a
+> "Credentials not encrypted" warning — the password is then written to the ledger in plaintext,
+> so tighten the access rights on that directory.
 
 ### Add a device
 
@@ -512,10 +527,16 @@ The search box filters as you type; double-click a row to copy it to the clipboa
 
 ## 11. Theme and personalisation
 
-- **Right side of the top bar**: light/dark toggle + 4 accent colours (blue/green/purple/orange)
+- **Right side of the top bar**: light/dark toggle + the 「◈ 外观」menu with two axes:
+  - **Skin** (the whole look): 海雪高原 · 松石 (default) / 深海海域 · 蔚蓝 / 雪山暮色 · 靛紫 / 经典 · 藏青
+  - **Accent colour** (a tweak inside the current skin): blue / green / purple / orange / teal / indigo —
+    switching skin resets the accent to that skin's default
+- The **settings page** also lists the skins in the page header (dropdown + 「应用」), with a one-line
+  description of what each skin feels like
 - **Auto-refresh**: the 「Auto 10s」 checkbox in the top bar, on by default; turn it off and refresh manually with `F5`
 - 🖼 The wallpaper feature is retired (from v3.9 the console shell uses a fixed dark sidebar, and wallpapers conflict with the spec)
-- All visual tokens live in `src/netwright/theme.py`; change one place and it applies globally
+- All visual tokens live in `src/netwright/theme.py`; the sidebar icons are drawn on a canvas
+  in `src/netwright/icons.py` (so they never change with the system font). Change one place, it applies globally
 - The selection is persisted in `netwright_settings.json`
 
 ---

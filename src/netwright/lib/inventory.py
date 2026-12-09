@@ -16,6 +16,8 @@ from . import secrets
 FILENAME = "netwright_devices.json"
 LEGACY_FILENAME = "netforge_devices.json"     # 3.4 更名前的旧文件，首次启动自动迁移
 
+DEVICE_ROLES = ("spine", "leaf", "border", "host")   # fabric 角色（M1 仅标注，M2 编排时消费）
+
 VENDORS = {
     "huawei": "华为 VRP",
     "h3c": "新华三 Comware",
@@ -44,6 +46,7 @@ class Device:
     hostname: str = ""          # 显示名，可空
     protocol: str = "ssh"       # 接入协议：ssh / telnet
     note: str = ""
+    role: str = ""             # fabric 角色：spine / leaf / border / host（空=未标注）
 
     @property
     def display_name(self) -> str:
@@ -65,6 +68,7 @@ class Device:
             hostname=str(data.get("hostname", "")),
             protocol=str(data.get("protocol") or "ssh"),
             note=str(data.get("note", "")),
+            role=clean_role(data.get("role")),
         )
 
 
@@ -83,6 +87,8 @@ class Inventory:
         self.path = path or os.path.join(_base_dir(), FILENAME)
         self.devices: list[Device] = []
         self.links: list[LedgerLink] = []
+        # 最近一次落盘的凭据保护告警（DPAPI 不可用 → 密码明文写盘）
+        self.protect_warning = ""
         self.load()
 
     # ── CRUD ──
@@ -160,10 +166,16 @@ class Inventory:
             protocol = (get("protocol") or get("协议") or "ssh").strip().lower()
             if protocol not in ("ssh", "telnet"):
                 protocol = "ssh"
+            role_val = (get("role") or get("角色") or "").strip().lower()
+            if role_val and role_val not in DEVICE_ROLES:
+                warnings.append(f"第 {n} 行角色 {role_val} 未识别"
+                                f"（可选：{'、'.join(DEVICE_ROLES)}），已按未标注处理")
+                role_val = ""
             dev = Device(host=host, port=port, vendor=vendor,
                          username=get("username") or get("用户名"),
                          password=get("password") or get("密码"),
                          hostname=get("hostname") or get("名称"),
+                         role=role_val,
                          protocol=protocol,
                          note=get("note") or get("备注"))
             # 台账拓扑：本端接口 + 对端设备/接口（可选列）
@@ -200,11 +212,11 @@ class Inventory:
         buf = io.StringIO()
         w = csv.writer(buf, lineterminator="\n")
         w.writerow(["host", "port", "vendor", "protocol", "username", "password",
-                    "hostname", "note"])
+                    "hostname", "note", "role"])
         for d in self.devices:
             w.writerow([d.host, d.port, d.vendor, d.protocol, d.username,
                         d.password if include_secrets else "",
-                        d.hostname, d.note])
+                        d.hostname, d.note, d.role])
         return buf.getvalue()
 
     # ── 持久化 ──
@@ -244,13 +256,41 @@ class Inventory:
                 pass
 
     def save(self):
-        payload = {"version": 2,
-                   "devices": [d.to_storage() for d in self.devices],
+        stored = [d.to_storage() for d in self.devices]
+        payload = {"version": 2, "devices": stored,
                    "links": [asdict(lk) for lk in self.links]}
+        # 落盘后按"真正写出去的内容"自检保护等级，不靠加密函数自己说
+        self.protect_warning = self._protect_warning(stored)
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
         os.replace(tmp, self.path)
+
+    def _protect_warning(self, stored: list[dict]) -> str:
+        """这次落盘里是否有"明文存储"的密码——有就必须让用户知道。
+
+        DPAPI 只在 Windows 可用，调用失败时 protect() 会降级为 plain: 前缀。
+        静默降级等于把密码明文写进清单文件，
+        所以这里把告警文字备好，由界面明确提示。
+        """
+        plain = [d.get("host") or "?" for d in stored
+                 if d.get("password") and secrets.protection_kind(d["password"]) == "plain"]
+        if not plain:
+            return ""
+        hosts = "、".join(plain[:3]) + ("…" if len(plain) > 3 else "")
+        reason = ("DPAPI 加密不可用" if secrets.IS_WINDOWS
+                  else "当前系统不支持 DPAPI（仅 Windows 可加密）")
+        detail = secrets.last_error()
+        if detail:
+            reason = f"{reason}——{detail}"
+        return (f"{len(plain)} 台设备的密码将以明文写入 {os.path.basename(self.path)}"
+                f"（{reason}）：{hosts}")
+
+
+def clean_role(value) -> str:
+    """角色是封闭枚举：读到的未知值按"未标注"处理（不把垃圾塞进模型）。"""
+    v = str(value or "").strip().lower()
+    return v if v in DEVICE_ROLES else ""
 
 
 def safe_filename(name: str) -> str:

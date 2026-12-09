@@ -3,6 +3,272 @@
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/) 与
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式。
 
+## [4.7.0] - 2026-12-09
+
+### Added
+- **M3 云侧 on-ramp 落地**（`sdn/cloud/`）：云侧第一次真的接进来了——
+  - `sdn/cloud/base.py`：适配器契约 + 最小 HTTP 传输（只用标准库 urllib，核心零依赖照旧）；
+  - `sdn/cloud/k8s.py`：Kubernetes 只读适配器——命名空间 / Service 地址（ClusterIP、ExternalIP、LB Ingress）/ NetworkPolicy；
+  - `sdn/cloud/openstack.py`：OpenStack 只读适配器——Keystone v3 认证 + Neutron 的 network / subnet；
+  - `sdn/cloud/compare.py`：**租户地址池 × 云侧网段的重叠比对**——两边配置都对、路由却黑洞的元凶；
+  - `sdn/cloud/registry.py`：端点配置与持久化，凭据走 DPAPI 保护，单独存 `netwright_cloud.json`（**不进控制器状态文件**）。
+- **「云侧接入」工作区**（`pages/cloud.py`，侧栏「云网融合 → 云侧接入」）：
+  端点配置 → 只读拉取 → 与租户地址池重叠比对，三步都落在屏幕上。
+- 第 15 个手绘侧栏图标（云：三段弧 + 一条底边）。
+- REST：`/api/v2/cloud/endpoints`、`/api/v2/cloud/remove`、`/api/v2/cloud/pull`、
+  `/api/v2/cloud/compare`（`/api/v4/` 同价）。
+
+### Changed
+- 云侧第一版**只读**：没有往云里写的入口，也没有从云侧下发配置的入口——
+  云侧适配器上任何 create/update/delete/apply 类方法都不存在（测试专门盯着这条）。
+- 云侧凭据不进 `netwright_controller.json`：控制器状态文件继续明确"不含凭据"，
+  端点配置单独落一份文件。
+
+### Fixed
+- `netwright_cloud.json` 落盘失败要如实报（界面提示"已存内存但落盘失败"），不假装成功。
+- 老集群没有 `networking.k8s.io/v1` 或 RBAC 不给读时，只跳过 NetworkPolicy 并留下告警，
+  不让整次拉取失败。
+- `tools/capture_screens.py --page <页>` 之前会**一张都拍不出来**：
+  参数解析把 `--page` 也当成了"模式开关"，深浅两套一起被清空。现在只有
+  `--dark` / `--light` 才是模式开关。
+
+### Tests
+- 全量 **559 passed, 2 skipped**（无 warnings summary）；新增 55 项
+  （适配器 14 / REST 14 / 比对 8 / 端点 11 / 页面 8）。
+- `ruff check` 本机仍装不上（PyPI 下载受阻），按 E4/E7/E9/F 人工核对——**本次未本地运行 ruff**。
+
+## [4.6.0] - 2026-12-09
+
+### Added
+- `tools/capture_screens.py`：**一条命令刷新全部文档截图**——14 个页面 × 深/浅两套 + 引导弹窗，
+  共 29 张真实窗口像素，直接落在 `docs/screenshots/`。演示数据、租户、设置全在临时目录，
+  不碰仓库里的数据文件。
+- `docs/screenshots/` 全新一轮：README 里那两张门面图不再是 v3.10 时代的旧藏青 + 老图标。
+
+### Fixed
+- **旧截图工具会拍到桌面**：`tools/capture_screens.py` 原先用 `ImageGrab` 抓**整屏**——
+  别的窗口一挡就截成桌面 / 别的程序（曾把无关窗口拍进仓库），而且必须已解锁的交互式桌面，
+  还会往仓库的 `netwright_settings.json` 里写 `last_page`。
+  现改用 `PrintWindow` 直接问窗口要自己的位图：无桌面也能抓、只抓窗口本身、不污染仓库。
+- 租户表最后一列（状态）被裁、底部冒出横向滚动条：列宽再收一档。
+
+### Docs
+- `docs/RELEASE_CHECKLIST.md` / `docs/RELEASE_NOTES.md` / `docs/DEV_SPEC_3.19.md`：
+  「截图未更新 / 截图缺失」这条已知缺口**已关闭**。
+- README（中英）：补上「租户与隔离域」工作区的门面图与功能地图条目。
+
+### Tests
+- 全量 **504 passed, 2 skipped**（无 warnings summary）。
+- `ruff check` 本机仍装不上（PyPI 下载受阻），按 E4/E7/E9/F 人工核对——**本次未本地运行 ruff**。
+
+## [4.5.0] - 2026-12-09
+
+### Added
+- **「租户与隔离域」工作区**（`pages/tenants.py`）：M1/M2 终于有图形入口——
+  - 租户清单：隔离域 = 地址段 + VRF + VNI + VLAN，冲突就地标红；
+  - 登记表单：先「**预演（只读）**」看会分到什么 VNI、会撞什么，再真正登记；
+    有冲突直接拒绝，并把冲突原因原样告诉用户；
+  - fabric 角色卡：spine / leaf / border / 未标注 + 告警（清单标注优先、拓扑推断兜底）；
+  - 跨设备编排预演：选租户 + AS / anycast 网关 / 掩码 / Loopback 映射 →
+    编译出每台设备的命令并跑六项一致性校验，**只编译不下发**。
+- 侧栏新增分组「**云网融合**」与第 14 个手绘图标（一条共享 underlay 挂三个隔离域）。
+- `tests/test_tenants_page.py`（6 项）：预演只读不写（不动注册表、不占 VNI）、
+  登记落盘、冲突被拒、注销归还 VNI、fabric 编排预演不写策略库。
+
+### Changed
+- `ScrollFrame` 终于有人用了：租户页内容比一屏高，套上滚动容器，并**补上滚轮支持**
+  （Windows `<MouseWheel>` 与 X11 Button-4/5 都绑）。
+
+### Fixed
+- **测试不再改写仓库里的数据文件**：模块级 `app` 夹具此前在目录隔离生效**之前**就启动，
+  会去读（并改写）开发者自己的 `netwright_devices.json` / `netwright_settings.json` /
+  `netwright_controller.json`。现在夹具自带临时目录，仓库不再被测试污染。
+- 租户表最后一列（网段）被裁掉：重新分配列宽，VRF 也不再截断。
+
+### Tests
+- 全量 **504 passed, 2 skipped**（无 warnings summary）。
+- `ruff check` 本机仍装不上（PyPI 下载受阻），按 E4/E7/E9/F 人工核对——**本次未本地运行 ruff**。
+
+## [4.4.0] - 2026-12-08
+
+### Added
+- **皮肤（skin）机制**（`theme.py`）：一套皮肤 = 外壳色 + 内容区底色 + 默认强调色。
+  - 四套：**海雪高原 · 松石**（默认）、**深海海域 · 蔚蓝**、**雪山暮色 · 靛紫**，外加保留的**经典 · 藏青**；
+  - 顶栏「◈ 高原」一个入口管两件事：**皮肤**（换气质）与**强调色**（皮肤内微调：蓝/绿/紫/橙/青/靛）；
+  - 设置页标题栏右侧也有皮肤下拉 + 「应用」，每个皮肤附一句"是什么气质"；
+  - 选择持久化在 `netwright_settings.json`（新增 `theme_skin`）；旧配置没有该键就用默认皮肤。
+- `theme.on_color()`：**强色底上的前景色改成算出来的**（白 or 近黑，取对比度更高者）。
+- `tests/test_skins.py`（13 项）：皮肤表自洽、换肤真的换气质、令牌齐全、外壳永远压得住内容区、
+  浅色模式卡片是纯白、classic 仍是 4.3 那套藏青。
+
+### Changed
+- **默认外观换成「海雪高原 · 松石」**：深青外壳（大海）+ 雪白内容区（雪山）+ 松石强调色（高原）；
+  深色模式读作"深海夜"，浅色模式读作"雪山昼"。
+- 色板不变量扩到**皮肤 × 明暗**（`tests/test_theme_palette.py` 14 项）：状态色两两色相差 ≥25°、
+  饱和度 ≥0.70、厂商色淡于状态色、主色不撞状态色**也不撞厂商色**、状态标签对比度 ≥4.5:1、
+  终端块对比度 ≥4.5:1 且明显深于卡片、正文与次要文字对比度达标。
+- 蓝色亮档 `#2570F2` → `#2563EB`：白字对比度 4.49 → 5.12（原先差一点点不到 AA）。
+
+### Fixed
+- **白字压浅色底看不清**：强调色/状态色底上的文字原来写死白色——换到松石（`#2DD4BF`）这类
+  浅强调色时白字几乎看不见。现在按钮、提示条、顶栏品牌徽标、侧栏选中条的前景色按底色算。
+- 侧栏未选中项文字原来写死 `#B7C7D8`（换肤后与外壳不搭）、版本号写死 `#546A80`
+  → 统一走 `chrome_muted` / `chrome_faint`。
+- 「主题在顶栏，设置页不重复」的说法改成：顶栏是快捷入口，设置页也给出皮肤选择与说明。
+
+### Docs
+- `docs/ARCHITECTURE.md`：§2.2 补皮肤机制表与令牌分层；代码地图补 `theme.py`。
+- `docs/USER_GUIDE`：§11 主题与个性化改成"皮肤 + 强调色"两轴，列出四套皮肤。
+
+### Tests
+- 全量 **497 passed, 2 skipped**（无 warnings summary）。
+
+## [4.3.0] - 2026-12-08
+
+### Added
+- `icons.py`：**侧栏图标改为 Canvas 手绘线性图标**（13 个，16×16 逻辑网格，单色描边，实际 22px）。
+  原来用的是 Unicode 几何字符（⌂ ◈ ⌘ ≡ ▤ …）——字形随系统字体回退而变、字重不统一，
+  而 ⌘ 在 Windows 上是 macOS 的 Command 键，语义错位。
+- `tools/render_icons.py`：一条命令生成图标对照表 `docs/screenshots/icons.png`（人工验收用）。
+- `tools/capture_shot.py`：**抓真实窗口像素**——`ImageGrab` 抓的是屏幕，远程会话 / 锁屏 /
+  CI 环境下屏幕合成可能是纯黑（本机就是）；`PrintWindow` 直接问窗口要自己的位图（WM_PRINT），
+  不看屏幕，黑屏也能抓。文档截图从此可脚本化刷新。
+- `tests/test_theme_palette.py`（9 项）：把"色板不变量"写成断言——状态色之间色相差 ≥25°、
+  状态色饱和度 ≥0.70、厂商色显著淡于状态色、厂商色之间彼此可辨、主色不与状态色撞脸、
+  终端块对比度 ≥4.5:1、**状态标签（软底 + 强色字）对比度 ≥4.5:1**。
+  以后改色板 CI 会拦，不用再靠"看着还行"。
+- `tests/test_icons.py`（10 项）：图标 key 与注册表一致、13 个图标互不相同、
+  真实 Tk 画布上画得出且不越界、侧栏端到端有图、选中态重画换色、折叠成图标条后图标还在。
+
+### Changed
+- **终端块分层修好**（`theme.code_bg` + 新增 `theme.code_fg`）：
+  - 暗色模式终端块 `#0a1526` → `#050A14`——原先和卡片（`#1C2129`）亮度几乎一样，
+    暗色模式下"终端感"直接消失；
+  - 亮色模式状态色加深（ok `#0E9F6E`→`#047857`、warn `#D97706`→`#A16207`、
+    err `#DC2626`→`#B91C1C`、info `#0284C7`→`#0369A1`），暗色模式 ok `#34D399`→`#10B981`
+    （原值与"绿"主色的暗色档完全同色）、err `#F87171`→`#EF4444`（原色饱和度只有 0.54）。
+- **色彩分层写进规范**：状态色（最浓，永远带文字标签）→ 主色（品牌，只做交互）
+  → 厂商色（最淡，数据可视化）。厂商色板整体降饱和；h3c 从撞主色的亮蓝挪到靛蓝，
+  linux / generic 从同色相改成中性灰阶。
+- **终端块前景色不再硬编码**：5 处 `code_bg` 文本框统一走 `theme.code_fg`——
+  顺带修掉一个真 bug：配置生成页与批量巡检页原本在深色终端底上用 `theme.fg`
+  （亮色模式下是深色字），字几乎看不见。
+
+### Fixed
+- **侧栏图标按真实像素重画**（Tk 画布不抗锯齿，1.4px 描边实际是 1px 发丝线）：
+  尺寸 18px → 22px、描边 2px，并把四个在 22px 下会糊的图标改形——
+  事件（三条波形 → 闪电）、时间线（节点与轴连成竖条 → 珠子 + 短横）、
+  设置（八齿齿轮糊成一坨 → 调节滑块）、设备清单（机架隔线与指示点糊成方块 → 两层隔板 + 右侧点）。
+  "运维中心"原本画的扳手只剩一根斜线，改成盾牌 + 对勾，语义也更贴这页
+  （合规扫描 / 漂移检测 / 备份回滚都是"保平安"）。
+- **状态标签对比度不足 AA**：`StatusChip` 是"软底 + 强色字"，原先
+  warn 4.42:1、err 3.95:1（暗色 4.27:1）都低于 4.5:1——
+  亮色 warn 底 `#FEF3C7`→`#FFF8DC`、err 字 `#DC2626`→`#B91C1C`，
+  暗色 err 底 `#3A1616`→`#2E1111`。现在全部 ≥4.5:1，并由测试守住。
+
+### Docs
+- `docs/ARCHITECTURE.md`：新增 §2.2 视觉基线（色板分层与图标），代码地图补 `icons.py`。
+- `docs/USER_GUIDE`：侧栏分组补上「系统」（实际是四组，文档写的三组）；Token 位置补 `icons.py`。
+- `docs/screenshots/icons.png`：13 个侧栏图标对照表（`tools/render_icons.py` 生成）。
+
+### Tests
+- 全量 **479 passed, 2 skipped**（无 warnings summary）。
+
+## [4.2.0] - 2026-12-08
+
+### Added（M2：fabric 编排——从"租户"到"跨设备策略"）
+- `sdn/fabric.py`：两个纯函数，**不连设备、不写盘**——
+  - `detect_fabric(graph, inventory)`：识别 spine / leaf / border。
+    显式标注（`Device.role`）优先并**作为二分图划分的种子**（2+2 对称 fabric 标一台即可推全）；
+    无标注时按度数推断；两侧对称推不出就留"未标注"并给 warning——**不硬猜**。
+  - `plan_tenant(fabric, tenant, params, devices, compiler, registry)`：把租户编译成跨设备策略，
+    并做一致性校验（bipartite / leaf_present / leaf_binding / evpn_pairing / vendor_support /
+    tenant_overlap）。校验**查的是编译出来的命令**，不是查输入——否则与构造同义反复。
+  - 预演**不留痕迹**：编排用的编译器摘掉事件总线（一次编排要编译十几次，挂总线会把事件环灌满），
+    也不产生运行档案——干跑就该什么都不留。
+- `lib/controller/intents.py`：两个新意图——
+  `tenant_vlan_bind`（leaf 侧 VLAN / VNI / anycast 网关）与 `fabric_evpn_peer`
+  （BGP EVPN 邻居，spine 侧带路由反射）；华为 VRP / H3C Comware / 思科 NX-OS 三家语法。
+  > 命令按厂商语法编写，**未在真机上验证**，首次下发前请先看 Dry-Run 预览。
+- REST：`GET /api/v2/fabric`（当前 spine/leaf/border 与告警）、
+  `POST /api/v2/fabric/plan`（预演）；`/api/v4/*` 同价。
+- `Tenant.vlan`（VLAN ID）接入 `POST /api/v2/tenants` 与 `POST /api/v2/tenants/plan`。
+
+### Fixed
+- **登记租户时 `vlan` 被吞掉**：`TenantRegistry.add()` 构造最终租户时漏了 `vlan` 字段
+  （存进去就是空），后续自然编不出接入配置。现已保留，`plan()` 也会校验取值（1-4094）。
+- **租户网段重叠查不出来**：`plan_tenant()` 原先只看**已登记租户之间**的冲突，
+  候选租户还没登记时根本不在表里。现改为「候选租户的池 vs 注册表里**其他**租户的池」，
+  租户已登记时也不会自比自误报。
+- **一致性检查的假绿灯**：命令匹配由裸子串换成带词边界的正则——
+  避免 `110` 命中 `vlan 1100`、`10.0.0.1` 命中 `10.0.0.12`。
+- 拓扑里有、设备清单里没有的设备，现在会在预演结果里点名。
+
+### Tests
+- 新增 `tests/test_fabric.py`（25 项）：角色识别（标注作种子 / 按度数推断 / 对称时拒绝硬猜 /
+  非二分图告警 / leaf→spine 配对）、租户编排（缺参数点名 / 覆盖全部设备 / 厂商不支持 /
+  网段重叠 / 租户 VLAN 字段往返）、意图命令形状（三个厂商）、REST 路由。
+- 全量 **460 passed, 2 skipped**（无 warnings summary）；版本三处一致 / 死链 / README 守卫通过；
+  ruff 未本地运行（本次环境 PyPI 下载受阻，由 CI 门禁执行）。
+
+## [4.1.0] - 2026-12-08
+
+### Added（M1：租户资源模型——云网融合的第一块地基）
+- `sdn/ipam.py`：**VNI 号段顺序分配**（跳过已用、耗尽即报错）+ **CIDR 重叠/重复检测**。纯函数、零依赖。
+- `sdn/tenant.py`：`Tenant` / `VRF` / `TenantRegistry`——租户 = 一个隔离域（地址段 + VRF + VNI + 标签）；
+  登记 / 预演 / 全表冲突扫描 / 序列化。
+  - 冲突检测四类：网段重叠、VNI 重复、同 VRF 对应不同 RD、同 RD 用在不同 VRF。
+  - `plan()` 与 dry-run 同一原则：**预演只读不写**。
+- `sdn/store.py`：租户随控制器状态落盘（`netwright_controller.json` v1 → v2；v1 文件照常加载）。
+- `lib/inventory.py`：`Device.role`（spine / leaf / border / host），CSV 导入导出同步
+  （老 CSV 没有 role 列照常导入，缺省空角色）。
+- REST：`GET /api/v2/tenants`、`GET /api/v2/conflicts`、`POST /api/v2/tenants/plan`（预演）、
+  `POST /api/v2/tenants`（冲突返回 409）；`/api/v4/*` 同价。
+
+### Docs
+- 新增 `docs/ROADMAP_CLOUD_SDN.md`：方向判断、四条不可让步的边界（不引数据库 / 不做集群 /
+  核心零依赖 / 不绑云厂商）、M1-M4 里程碑与形态演进（桌面 → 常驻服务 + Web 控制面）、风险清单。
+
+### Tests
+- 新增 `tests/test_tenant_model.py`（25 项）：VNI 分配 / 网段重叠 / 预演不改状态 / 冲突四类 /
+  序列化往返 / 状态文件 v1 兼容 / REST 路由 / 只读 token 写接口 403 / 参数错 400 / Device.role 往返与校验。
+- 全量 **435 passed, 2 skipped**（无 warnings summary）。
+
+## [4.0.3] - 2026-12-08
+
+### Fixed
+- **后台线程不再直接碰 Tk（红线统一）**：新增 `app.post_ui(...)`——worker 只做
+  `queue.put`，主线程的 `_drain_ui_queue` 定时取出并执行。
+  17 处跨线程 `self.app.after(0, ...)` 全部改掉（设备清单 / 拓扑 / 意图与策略 /
+  运维中心 / 工具箱 / 资产盘点）。
+  - 原症状：设备清单的在线检测 worker 在窗口关闭后抛
+    `RuntimeError: main thread is not in main loop`（只 `except tk.TclError` 接不住），
+    测试里表现为 `PytestUnhandledThreadExceptionWarning`。
+  - 改后：回调在主线程执行；控件已销毁时按 `TclError` 丢弃该回调；
+    窗口关闭后投递直接 no-op。
+- **凭据降级不再静默**（`lib/secrets.py` + `lib/inventory.py`）：
+  DPAPI 调用失败时原本静默降级为 `plain:` 明文落盘，用户毫无感知。
+  现在降级原因记入 `secrets.last_error()`，清单落盘后按"真正写出去的内容"
+  自检保护等级，明文密码在设备保存 / CSV 导入两处弹窗明确告知。
+
+### Docs
+- `docs/ARCHITECTURE.md` 追平代码：工作区 10 → 13；OpenFlow 一行改为
+  "flow_mod 编码已实装 / 真实下发需 os-ken"；Oxidized/RANCID 一行改为
+  "配置快照与差异（`sdn/backup.py`）"；新增 §2.1 线程模型（红线）；
+  代码地图补 9 个近几版新增模块。
+- `docs/DEV_SPEC_3.19.md` 的「线程模型」规则改写：`app.after(0, ...)` → `app.post_ui(...)`，
+  坑表同步补上正确做法（这条规则原本正指向要修的 bug）。
+- `docs/USER_GUIDE.md` / `USER_GUIDE.zh-CN.md`：补充 DPAPI 不可用时的「凭据未加密」提示说明。
+
+### Tests
+- 新增 `tests/test_thread_ui.py`（4 项）：回调在主线程执行 / 关闭后投递 no-op /
+  `TclError` 不拖垮界面 / 源码级围栏（页面层不得再出现 `self.app.after`）。
+- 新增 `tests/test_protect_warning.py`（9 项）：明文 token 被标记 / 加密 token 不标记 /
+  降级端到端 / 告警不粘住 / DPAPI 失败与降级原因被记录。
+- 新增 `tests/test_gui_smoke.py`（1 项）：明文落盘时设备清单页弹「凭据未加密」提示。
+- 全量 **410 passed, 2 skipped**（无 warnings summary）；版本三处一致 / 死链 / README 守卫通过；
+  ruff 未本地运行（本次环境 PyPI 下载受阻，由 CI 门禁执行）。
+
 ## [4.0.2] - 2026-11-05
 
 ### Changed（工程化管理）

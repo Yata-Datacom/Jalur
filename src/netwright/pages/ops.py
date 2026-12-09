@@ -279,10 +279,7 @@ class OpsPage(Page):
                 result = collect(device, community)
             except Exception as exc:      # noqa: BLE001
                 result = {"ok": False, "error": str(exc)}
-            try:
-                self.app.after(0, lambda r=result: self._health_done(r))
-            except Exception:      # noqa: BLE001
-                pass
+            self.app.post_ui(lambda r=result: self._health_done(r))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -318,10 +315,7 @@ class OpsPage(Page):
                 result = drift_scan(store)
             except Exception as exc:      # noqa: BLE001
                 result = {"error": str(exc)}
-            try:
-                self.app.after(0, lambda r=result: self._drift_done(r))
-            except Exception:      # noqa: BLE001  窗口已关闭时线程不应崩
-                pass
+            self.app.post_ui(lambda r=result: self._drift_done(r))
 
         threading.Thread(target=worker, daemon=True).start()
 

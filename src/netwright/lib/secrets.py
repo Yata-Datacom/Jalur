@@ -12,7 +12,10 @@ import sys
 PLAIN_PREFIX = "plain:"
 DPAPI_PREFIX = "dpapi:"
 
+_last_error = ""             # 最近一次 protect() 的降级原因（仅本模块内使用）
+
 _IS_WIN = sys.platform == "win32"
+IS_WINDOWS = _IS_WIN          # 对外公开：清单层据此判断"能加密"还是"只能明文"
 
 if _IS_WIN:
     import ctypes
@@ -46,16 +49,30 @@ def _dpapi_call(data: bytes, protect: bool) -> bytes:
 
 
 def protect(value: str) -> str:
-    """把明文加密成存储 token（Windows 用 DPAPI，其他平台明文标记）。"""
+    """把明文加密成存储 token（Windows 用 DPAPI，其他平台明文标记）。
+
+    DPAPI 调用失败时会降级为明文（不能因为加密失败就存不进设备），
+    但降级原因会记进 last_error()，由调用方明确提示用户——
+    静默降级等于把密码明文写进清单文件。
+    """
+    global _last_error
+    _last_error = ""
     if not value:
         return ""
     raw = value.encode("utf-8")
     if _IS_WIN:
         try:
             return DPAPI_PREFIX + base64.b64encode(_dpapi_call(raw, protect=True)).decode("ascii")
-        except OSError:
-            pass
+        except OSError as exc:
+            _last_error = f"DPAPI 加密失败：{exc}"
+    else:
+        _last_error = "当前系统不支持 DPAPI（仅 Windows 可加密）"
     return PLAIN_PREFIX + base64.b64encode(raw).decode("ascii")
+
+
+def last_error() -> str:
+    """最近一次 protect() 的降级原因（空串 = 正常加密或没有密码）。"""
+    return _last_error
 
 
 def unprotect(token: str) -> str:

@@ -4,7 +4,7 @@
 
 ## 1. 代码
 
-- [ ] `pytest -q` 全绿（当前基线：396 passed / 2 skipped）
+- [ ] `pytest -q` 全绿（当前基线：559 passed / 2 skipped）
 - [ ] `ruff check src tests main.py tools` 无输出
 - [ ] 版本三处一致：`src/netwright/__init__.py` / `pyproject.toml` / `CHANGELOG.md` 顶部
 - [ ] `CHANGELOG.md` 有本次条目，未做的能力不写"已完成"
@@ -46,10 +46,10 @@ powershell -ExecutionPolicy Bypass -File tools\build_all.ps1
 - [ ] 给使用者的文件：`NetWright.exe` 或 `NetWright\` 目录 + `SHA256SUMS.txt`
 - [ ] 说明升级方式（替换文件即可，数据不动）
 - [ ] 说明回退方式（旧 exe + 设置 `.bak`）
-- [ ] 截图（新页面）已更新 —— **当前仍缺，需交互式桌面**
+- [ ] 截图（新页面）已更新 —— v4.7.0 新增「云侧接入」页，31 张已重出
 
 ## 已知缺口（v4.0.0）
 
-- 截图未更新（`docs/screenshots/` 为 v3.9）
+- 截图已刷新（`docs/screenshots/` 31 张，`tools/capture_screens.py` 一键重出）
 - 发布流水线（tag → GitHub Release）暂缓
 - OpenFlow 实传输需自行安装 os-ken + 有 OVS 环境

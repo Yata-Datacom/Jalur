@@ -117,7 +117,7 @@ class ToolboxPage(Page):
 
         def worker():
             results = portscan.scan_ports(host, ports)
-            self.app.after(0, lambda: self._scan_done(results))
+            self.app.post_ui(lambda: self._scan_done(results))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -159,7 +159,7 @@ class ToolboxPage(Page):
 
         def worker():
             results = portscan.sweep_hosts(ips)
-            self.app.after(0, lambda: self._ping_done(results))
+            self.app.post_ui(lambda: self._ping_done(results))
 
         threading.Thread(target=worker, daemon=True).start()
 

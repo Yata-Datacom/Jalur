@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 
 from netwright.lib.settings import LOG_LEVELS, save_settings
-from netwright.theme import FONT_SMALL, FONT_MONO, theme
+from netwright.theme import FONT_SMALL, FONT_MONO, SKINS, theme
 from netwright.widgets import (Page, SectionCard, WButton, page_header, toast)
 
 
@@ -34,8 +34,22 @@ class SettingsPage(Page):
 
     def __init__(self, master, app):
         super().__init__(master, app)
-        page_header(self, "设置", "端口、刷新与备份策略；改动会写入 netwright_settings.json",
-                    "系统 / 设置")
+        hdr = page_header(self, "设置", "端口、刷新与备份策略；改动会写入 netwright_settings.json",
+                          "系统 / 设置")
+        # 外观（皮肤）：顶栏「◈ 外观」是快捷入口，这里写清楚每个皮肤是什么气质
+        self.var_skin = tk.StringVar(value=theme.skin_label)
+        look = tk.Frame(hdr.actions, bg=theme.bg)
+        look.pack(side=tk.LEFT)
+        tk.Label(look, text="外观", bg=theme.bg, fg=theme.muted,
+                 font=FONT_SMALL).pack(side=tk.LEFT, padx=(0, 6))
+        self.cmb_skin = tk.OptionMenu(look, self.var_skin,
+                                      *[d["label"] for d in SKINS.values()])
+        self.cmb_skin.config(font=FONT_SMALL, bg=theme.panel_alt, fg=theme.fg,
+                             relief=tk.FLAT, highlightthickness=0, cursor="hand2")
+        self.cmb_skin.pack(side=tk.LEFT)
+        WButton(look, text="应用", command=self.apply_look).pack(side=tk.LEFT, padx=(6, 0))
+        tk.Label(self, text=theme.skin_desc, bg=theme.bg, fg=theme.faint,
+                 font=FONT_SMALL, anchor="w").pack(fill=tk.X, padx=20)
 
         body = tk.Frame(self, bg=theme.bg)
         body.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 18))
@@ -172,6 +186,7 @@ class SettingsPage(Page):
         self.var_keep.set(str(settings.get("backup_keep", 30)))
         self.var_backup_dir.set(str(settings.get("backup_dir", "")))
         self.var_log.set(str(settings.get("log_level", "WARNING")).upper())
+        self.var_skin.set(theme.skin_label)
         running = []
         if status["syslog"]["running"]:
             running.append(f"Syslog UDP {status['syslog']['port']}")
@@ -246,6 +261,20 @@ class SettingsPage(Page):
             source="settings", rest_port=rest)
         toast(self.app, "设置已保存", "ok")
         self.app.set_status("设置已保存" + ("；REST 端口需重启程序" if rest_changed else ""))
+
+    # ── 外观（皮肤）──
+    def apply_look(self):
+        """按设置页选中的皮肤切换外观（顶栏「◈ 外观」是快捷入口）。"""
+        label = self.var_skin.get()
+        key = next((k for k, d in SKINS.items() if d["label"] == label), None)
+        if key is None:
+            messagebox.showwarning("外观", f"未知的皮肤：{label}")
+            return
+        if key == theme.skin:
+            toast(self.app, f"已经是当前皮肤：{theme.skin_label}", "info")
+            return
+        self.app.apply_theme(theme.mode, None, key)
+        toast(self.app, f"外观已切换：{theme.skin_label}", "ok")
 
     def start_sources(self):
         store = self.app.controller_store

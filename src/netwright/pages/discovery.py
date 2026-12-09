@@ -143,8 +143,8 @@ class DiscoveryPage(Page):
                 except Exception:
                     pass
                 n_devices = len(devices)
-                self.app.after(0, lambda i=i, n=n_devices:
-                               self.var_loop.set(f"采集 MAC 表… {i}/{n}"))
+                self.app.post_ui(lambda i=i, n=n_devices:
+                                 self.var_loop.set(f"采集 MAC 表… {i}/{n}"))
             prev_snap = hist.load_snapshot("mac")
             prev = loopdetect.collect_records(
                 [(name, text) for name, text in prev_snap.get("raws", {}).items()])
@@ -152,7 +152,7 @@ class DiscoveryPage(Page):
             alerts = loopdetect.find_loops(curr)
             if prev:
                 alerts += loopdetect.diff_flapping(prev, curr)
-            self.app.after(0, lambda: self._loop_done(curr, alerts))
+            self.app.post_ui(lambda: self._loop_done(curr, alerts))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -215,13 +215,13 @@ class DiscoveryPage(Page):
             result = discovery.discover_from_seeds(
                 [seed], self.app.inventory, depth=depth, probe=probe,
                 progress=self._progress)
-            self.app.after(0, lambda: self._done(result))
+            self.app.post_ui(lambda: self._done(result))
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _progress(self, done, total):
         pct = int(done / max(1, total) * 100)
-        self.app.after(0, lambda: (
+        self.app.post_ui(lambda: (
             self.progress.config(value=pct),
             self.var_prog.set(f"盘点中… {done}/{total}")))
 

@@ -14,7 +14,7 @@
 <a href="https://github.com/Yata-Datacom/NetWright/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/NetWright/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-396%20passed-8FBCBB?style=for-the-badge" alt="396 tests" />
+<img src="https://img.shields.io/badge/tests-504%20passed-8FBCBB?style=for-the-badge" alt="504 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
@@ -32,7 +32,7 @@
 
 **⬇️ 下载：** [Releases](https://github.com/Yata-Datacom/NetWright/releases) —— 单文件 Windows exe，免安装、免 Python。
 
-**v4.0.2** · [CHANGELOG](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.zh-CN.md) · [开发与测试](#开发)
+**v4.5.0** · [CHANGELOG](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.zh-CN.md) · [开发与测试](#开发)
 
 ---
 
@@ -87,6 +87,14 @@ pip install -e .          # 之后直接用 netwright 启动
   <img src="docs/screenshots/dashboard-dark.png" width="920" alt="NetWright 概览（深色）" />
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/tenants-dark.png" width="920" alt="NetWright 租户与隔离域（深色）" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/cloud-dark.png" width="920" alt="NetWright 云侧接入与重叠比对（深色）" />
+</p>
+
 ---
 
 ## 🗺️ 功能地图
@@ -96,6 +104,8 @@ pip install -e .          # 之后直接用 netwright 启动
 | **概览** | KPI、最近事件、控制器状态、厂商分布、快捷入口 | 所有人（首页） |
 | **拓扑** | 力导向/环形/分层布局、缩放平移、节点检查器、搜索与"仅纳管"过滤 | 想看清网络结构 |
 | **意图与策略** | 意图目录（参数化 → 运行档案）→ Dry-Run → **运行档案（下发/校验/回滚）** → 审计；REST v1/v2 | 要批量改配置 |
+| **租户与隔离域** | 隔离域登记（先预演后登记）、冲突扫描、fabric 角色识别、跨设备编排预演 | 一套物理网络承载多个隔离域 |
+| **云侧接入** | K8s / OpenStack 端点（凭据加密存）、只读拉取云侧网段、**与租户地址池做重叠比对** | 揪出把流量打进黑洞的那次重叠 |
 | **事件** | 事件流（级别过滤）、南向通道能力、下发审计 | 排障与追责 |
 | **设备清单** | 增删改、CSV 导入导出、在线检测、连接测试、**配置备份**、批量操作 | 台账维护 |
 | **资产盘点** | 种子设备 → LLDP/ARP → 协议探测 → 已知/新增关联 | 摸清家底 |
@@ -274,6 +284,8 @@ CI 见 `.github/workflows/ci.yml`（测试矩阵 + 文档一致性两个 job）�
 
 ## 🗺️ 路线图
 
+- 云网融合方向与里程碑 → **[docs/ROADMAP_CLOUD_SDN.md](docs/ROADMAP_CLOUD_SDN.md)**
+
 - [x] v3.9 控制台外壳 + 拓扑画布 + 事件总线 + 策略编译 + 南向骨架 + REST v2
 - [x] v3.17 排障时间线；v3.18 OpenFlow 1.3 flow_mod 编码 + 事件源/漂移/审计
 - [x] v3.19~3.29（2026-11-02）：列表页统一组件 + 页面惰性构建（冷启动 -87%）、
@@ -283,6 +295,8 @@ CI 见 `.github/workflows/ci.yml`（测试矩阵 + 文档一致性两个 job）�
   OpenFlow TCP 通道（os-ken 可选）、现网反生成模板（强制脱敏）
 - [x] v4.0.x（2026-11-05）：配置 schema 迁移 + REST v4 契约冻结 + 升级/API 文档、
   仓库工程化（CI 双平台 × 双 Python、版本/死链/README 守卫）、首次公开发布
+- [x] v4.1~4.3（2026-12-08）：云网融合 **M1 租户资源模型** + **M2 fabric 编排**
+  （角色识别 / 跨设备计划 / 一致性校验），并统一视觉基线（侧栏手绘图标 + 三层色彩分层）
 - [ ] RESTCONF 写路径 + NETCONF `edit-config`（先 SONiC / 云网设备）
 - [ ] OpenFlow packet-in 事件接入（R5 已有传输层，flow 下发装 os-ken 即可用）
 

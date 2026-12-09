@@ -18,7 +18,7 @@ import math
 import tkinter as tk
 from tkinter import ttk
 
-from .theme import FONT, FONT_BOLD, FONT_SMALL, CONTENT_PAD, theme
+from .theme import FONT, FONT_BOLD, FONT_SMALL, CONTENT_PAD, on_color, theme
 
 
 def _lerp(c1: str, c2: str, t: float) -> str:
@@ -150,13 +150,15 @@ class WButton(tk.Button):
         ab = kw.pop("activebackground", None)
         af = kw.pop("activeforeground", None)
         deep = getattr(theme, "accent_deep", theme.accent)
-        strong = {theme.accent: (deep, "#ffffff"),
-                  deep: (deep, "#ffffff"),
-                  theme.ok: (theme.ok, "#ffffff"),
-                  theme.warn: (theme.warn, "#1c1200"),
-                  theme.err: (theme.err, "#ffffff"),
-                  theme.header1: (theme.header1, "#ffffff"),
-                  theme.header2: (theme.header2, "#ffffff")}
+        # 强色底上的字必须算出来：不同皮肤的强调色明暗差很远，
+        # 写死白字会出现"白字压浅色底"（松石 #2DD4BF 上就看不见）
+        strong = {theme.accent: (deep, on_color(deep)),
+                  deep: (deep, on_color(deep)),
+                  theme.ok: (theme.ok, on_color(theme.ok)),
+                  theme.warn: (theme.warn, on_color(theme.warn)),
+                  theme.err: (theme.err, on_color(theme.err)),
+                  theme.header1: (theme.header1, on_color(theme.header1)),
+                  theme.header2: (theme.header2, on_color(theme.header2))}
         if bg in strong:
             use_bg, use_fg = strong[bg]
             # 强色：hover 提亮、press 压暗（色相不变，仅亮度变化）
@@ -282,7 +284,7 @@ class Toast(tk.Toplevel):
         super().__init__(app)
         self.overrideredirect(True)
         bg = getattr(theme, self.KIND_BG.get(kind, "accent"))
-        fg = "#ffffff" if kind != "warn" else "#1c1200"
+        fg = on_color(bg)
         tk.Label(self, text=f" {self.KIND_ICON.get(kind, '')} {text} ",
                  bg=bg, fg=fg, font=FONT, padx=16, pady=10).pack()
         self.update_idletasks()
@@ -341,6 +343,19 @@ class ScrollFrame(tk.Frame):
         self._win = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.inner.bind("<Configure>", self._on_inner)
         self.canvas.bind("<Configure>", self._on_canvas)
+        # 滚轮：内容超出一屏时要能滚。Windows 是 <MouseWheel>（delta 是 120 的倍数），
+        # X11 是 Button-4/5，两种都绑上。
+        for widget in (self.canvas, self.inner):
+            widget.bind("<MouseWheel>", self._on_wheel)
+            widget.bind("<Button-4>", lambda e: self._scroll(-1))
+            widget.bind("<Button-5>", lambda e: self._scroll(1))
+
+    def _on_wheel(self, event):
+        delta = int(getattr(event, "delta", 0))
+        self._scroll(-1 if delta > 0 else 1)
+
+    def _scroll(self, steps: int):
+        self.canvas.yview_scroll(steps, "units")
 
     def _on_inner(self, _e):
         self.canvas.configure(scrollregion=self.canvas.bbox("all"))
