@@ -57,6 +57,13 @@ python tools/make_icon.py      # 重新生成图标（改了设计才需要跑�
 在 `templates/cli/<场景>/<厂商>.cfg` 添加模板，并在 `templates/library.json`
 登记（name/desc/vars）。要求：用占位值渲染**零残留**（CI 会校验）。
 
+## 交接文档
+
+每次任务完成后写一份接手文档：`docs/handover/HANDOVER-<版本号或日期>-<主题>.md`
+（一次任务一份，不覆盖旧文件），并更新 `docs/HANDOVER.md` 的「最新一份」指针。
+内容至少包含：做了什么、怎么验证的（实跑命令与结果）、什么没验证、下一步建议。
+索引与完整约定见 [docs/HANDOVER.md](docs/HANDOVER.md)。
+
 ## 发布流程
 
 1. 更新 `src/jalur/__init__.py` 与 `pyproject.toml` 的版本号（CI 会比对）
