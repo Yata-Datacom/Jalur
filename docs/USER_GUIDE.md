@@ -539,6 +539,18 @@ The search box filters as you type; double-click a row to copy it to the clipboa
   in `src/jalur/icons.py` (so they never change with the system font). Change one place, it applies globally
 - The selection is persisted in `jalur_settings.json`
 
+### 11.1 Interface language (v4.9.0)
+
+- The **🌐 menu** in the top bar switches between 简体中文 / English / Bahasa Melayu;
+  the change applies immediately (the shell and the current page are rebuilt together,
+  so no half-translated text is left behind)
+- The choice is persisted as `ui_language` in `jalur_settings.json` and survives a restart
+- All three languages are **fully translated** — including the walkthroughs and the error
+  explanations. The key *is* the Chinese original, so editing the Chinese text never
+  invalidates a translation and a missing translation is obvious at a glance
+- To add or fix a translation yourself: edit `CATALOG` in `src/jalur/i18n/en.py` / `ms.py`,
+  then run `python tools/i18n_check.py` to verify the coverage (CI runs the same check)
+
 ---
 
 ## 12. REST API

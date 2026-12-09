@@ -29,6 +29,7 @@ from importlib import import_module
 LANGUAGES = {"zh": "简体中文", "en": "English", "ms": "Bahasa Melayu"}
 DEFAULT_LANGUAGE = "zh"
 # 回退链：当前语言 → 英文 → 中文原文（键本身）
+# 注意：中文本身是原文语言，不走这条链（中文界面永远显示原文，不借英文）。
 FALLBACK_LANGUAGES = ("en", "zh")
 
 
@@ -95,11 +96,18 @@ class I18n:
 
     # ── 翻译 ──────────────────────────────────────────────────────
     def tr(self, key: str, **fmt) -> str:
-        """翻译。找不到就返回原文——界面宁可中文，也不能是空白。"""
+        """翻译。找不到就返回原文——界面宁可中文，也不能是空白。
+
+        中文是**原文语言**：中文界面直接显示原文，绝不借英文——
+        否则中文用户会在没改语言的情况下看到半中半英。
+        其它语言才走回退链：当前语言 → 英文 → 原文。
+        """
         text = str(key)
         catalog = self.catalog(self._lang)
         if text in catalog:
             out = catalog[text]
+        elif self._lang == DEFAULT_LANGUAGE:
+            out = text
         else:
             fallback = self.catalog("en")
             if text in fallback:

@@ -15,10 +15,14 @@
     python tools/i18n_extract.py --fix     # 直接包上（并补 import）
 
 报告模式可以直接接进 CI：新加中文文案忘了包，CI 会红。
+
+注意：ast 的 col_offset 是**字节**偏移（UTF-8），不是字符偏移——
+按字符切会切错中文串，所以这里全程用字节切片。
 """
 from __future__ import annotations
 
 import ast
+import json
 import os
 import sys
 
@@ -49,10 +53,8 @@ def _mark_docstrings(tree: ast.AST) -> set:
 
 
 class Collector(ast.NodeVisitor):
-    def __init__(self, source: str):
-        self.source = source
-        self.plain = []        # [(node, value)] 普通字符串常量
-        self.fstrings = []     # [(node, template, [arg_source...])]
+    def __init__(self):
+        self.plain = []        # [(node, value)]
         self.dict_keys = set()
         self.in_joined = set()
         self.percent_fmt = set()
@@ -80,6 +82,12 @@ class Collector(ast.NodeVisitor):
             for arg in node.args:
                 for child in ast.walk(arg):
                     self.log_calls.add(id(child))
+        elif isinstance(func, ast.Name) and func.id in ("tr", "trf"):
+            # 已经包在翻译函数里的文案不算"漏网"——
+            # 否则报告模式会把全量译文自己报成未包（假阳性）。
+            for arg in node.args:
+                for child in ast.walk(arg):
+                    self.log_calls.add(id(child))
         self.generic_visit(node)
 
     def visit_Constant(self, node):
@@ -92,9 +100,6 @@ class Collector(ast.NodeVisitor):
         if "%" in node.value:
             return          # 百分号格式模板：语序会变，交给人处理
         self.plain.append((node, node.value))
-
-    def visit_JoinedStr_final(self, node):
-        pass
 
 
 def _collect_fstrings(tree: ast.AST, source: str) -> list:
@@ -143,27 +148,50 @@ def _ensure_import(text: str) -> str:
 
 
 def _quote(text: str) -> str:
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return json.dumps(text, ensure_ascii=False)
 
 
-def _offsets(text: str) -> list:
+def _byte_offsets(data: bytes) -> list:
     offsets = []
     pos = 0
-    for line in text.splitlines(keepends=True):
+    for line in data.splitlines(keepends=True):
         offsets.append(pos)
         pos += len(line)
     return offsets
 
 
+_KNOWN = None
+
+
+def _known_keys() -> set:
+    """已知"有译文"的键（含 tr() 包住的与模块级数据的）。"""
+    global _KNOWN
+    if _KNOWN is None:
+        try:
+            from i18n_keys import collect_keys
+            _KNOWN = collect_keys()
+        except Exception:
+            _KNOWN = set()
+    return _KNOWN
+
+
 def process(path: str, fix: bool) -> list:
-    with open(path, encoding="utf-8") as f:
-        source = f.read()
+    with open(path, "rb") as f:
+        data = f.read()
+    source = data.decode("utf-8")
     tree = ast.parse(source, filename=path)
     docstrings = _mark_docstrings(tree)
-    collector = Collector(source)
+    collector = Collector()
     collector.visit(tree)
     plain = [(n, v) for n, v in collector.plain if id(n) not in docstrings]
     fstrings = _collect_fstrings(tree, source)
+
+    # 模块级数据（皮肤表 / 页面注册表 / 引导步骤…）是**渲染时**翻译的，
+    # 不能包成 tr()——模块级求值会把语言冻结在 import 那一刻。
+    # 这些串已在 i18n_keys 的键集里（说明有译文），所以这里放过。
+    known = _known_keys()
+    plain = [(n, v) for n, v in plain if v not in known]
+    fstrings = [(n, t, a) for n, t, a in fstrings if t not in known]
 
     if not fix:
         return [v for _n, v in plain] + [t for _n, t, _a in fstrings]
@@ -179,15 +207,15 @@ def process(path: str, fix: bool) -> list:
         call += ")"
         edits.append((node.lineno, node.col_offset, node.end_lineno, node.end_col_offset, call))
 
-    offsets = _offsets(source)
+    offsets = _byte_offsets(data)
     # 从后往前替换，避免位移错乱
     for lineno, col, end_lineno, end_col, replacement in sorted(edits, reverse=True):
         start = offsets[lineno - 1] + col
         end = offsets[end_lineno - 1] + end_col
-        source = source[:start] + replacement + source[end:]
-    source = _ensure_import(source)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(source)
+        data = data[:start] + replacement.encode("utf-8") + data[end:]
+    text = _ensure_import(data.decode("utf-8"))
+    with open(path, "wb") as f:
+        f.write(text.encode("utf-8"))
     return [v for _n, v in plain] + [t for _n, t, _a in fstrings]
 
 

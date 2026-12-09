@@ -14,7 +14,7 @@
 <a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/Jalur/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-565%20passed-8FBCBB?style=for-the-badge" alt="565 tests" />
+<img src="https://img.shields.io/badge/tests-584%20passed-8FBCBB?style=for-the-badge" alt="584 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
@@ -22,6 +22,9 @@
 > **v4.8.0 起改名 Jalur**（此前叫 NetWright，更早是 NetForge）。Python 包名变为 `jalur`，
 > 可执行文件为 `Jalur.exe`，数据文件为 `jalur_*.json` —— **旧文件仍会被自动读取**，
 > 设置、设备台账、控制器状态都不会丢。
+
+> **界面支持三种语言**（v4.9.0）：简体中文 · English · Bahasa Melayu。
+> 顶栏 **🌐** 菜单里切换，选择会被记住，下次启动照旧生效。
 
 > 网络工程师的日常被切成七八个工具：Excel 记台账、SecureCRT 敲命令、记事本存模板、浏览器查子网、脚本跑巡检……
 > **Jalur 把这些收进一个窗口**，并且用控制台的思路组织起来 —— 一个 exe，双击就跑，不用装 Python。
@@ -36,7 +39,7 @@
 
 **⬇️ 下载：** [Releases](https://github.com/Yata-Datacom/Jalur/releases) —— 单文件 Windows exe，免安装、免 Python。
 
-**v4.5.0** · [CHANGELOG](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.zh-CN.md) · [开发与测试](#开发)
+**v4.9.0** · [CHANGELOG](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.zh-CN.md) · [开发与测试](#开发)
 
 ---
 

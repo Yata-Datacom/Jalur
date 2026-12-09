@@ -9,6 +9,7 @@
   EmptyState   空状态占位
 """
 from __future__ import annotations
+from jalur.i18n import tr, trf
 
 import contextlib
 import os
@@ -204,13 +205,13 @@ class WButton(tk.Button):
             return
         self.config(bg=bg, fg=fg)
 
-    def set_loading(self, loading: bool, loading_text: str = "处理中…"):
+    def set_loading(self, loading: bool, loading_text: str = tr("处理中…")):
         """提交 loading 态：切换文字并禁用，完成后用 set_loading(False) 恢复。"""
         if loading:
             self._text_before = self.cget("text")
             self.config(text=loading_text, state=tk.DISABLED)
         else:
-            self.config(text=getattr(self, "_text_before", "确定"), state=tk.NORMAL)
+            self.config(text=getattr(self, "_text_before", tr("确定")), state=tk.NORMAL)
 
 
 
@@ -223,15 +224,15 @@ class Tag(tk.Label):
     """状态标签：soft 底 + 强色字 + 文字标签（不只靠颜色区分）。"""
 
     KINDS = {
-        "ok": ("success_soft", "success", "✓ 正常"),
-        "success": ("success_soft", "success", "✓ 成功"),
-        "warn": ("warn_soft", "warn", "▲ 待复核"),
-        "error": ("err_soft", "err", "✖ 失败"),
-        "info": ("accent_soft", "accent", "ℹ 信息"),
-        "new": ("warn_soft", "warn", "★ 新增"),
-        "known": ("success_soft", "success", "✓ 已知"),
-        "online": ("success_soft", "success", "● 在线"),
-        "offline": ("neutral_soft", "muted", "○ 离线"),
+        "ok": ("success_soft", "success", tr("✓ 正常")),
+        "success": ("success_soft", "success", tr("✓ 成功")),
+        "warn": ("warn_soft", "warn", tr("▲ 待复核")),
+        "error": ("err_soft", "err", tr("✖ 失败")),
+        "info": ("accent_soft", "accent", tr("ℹ 信息")),
+        "new": ("warn_soft", "warn", tr("★ 新增")),
+        "known": ("success_soft", "success", tr("✓ 已知")),
+        "online": ("success_soft", "success", tr("● 在线")),
+        "offline": ("neutral_soft", "muted", tr("○ 离线")),
     }
 
     def __init__(self, master, text: str = "", kind: str = "info", **kw):
@@ -377,7 +378,7 @@ def stat_card(parent, title: str, desc: str, command=None) -> tk.Label:
     stat.pack(anchor="w", padx=16)
     tk.Label(card, text=desc, bg=theme.panel, fg=theme.muted,
              font=FONT_SMALL).pack(anchor="w", padx=16)
-    tk.Button(card, text="打开 →", bg=theme.accent_soft, fg=theme.fg, relief=tk.FLAT,
+    tk.Button(card, text=tr("打开 →"), bg=theme.accent_soft, fg=theme.fg, relief=tk.FLAT,
               activebackground=theme.accent, activeforeground="white", cursor="hand2",
               font=FONT_SMALL, command=command).pack(anchor="w", padx=16, pady=(4, 12))
     return stat
@@ -557,7 +558,7 @@ def empty_state(parent, text: str) -> tk.Label:
 
 def draw_line_chart(canvas: tk.Canvas, series: list[tuple[str, float]],
                     color: str | None = None, title: str = "",
-                    empty_text: str = "暂无历史数据") -> None:
+                    empty_text: str = tr("暂无历史数据")) -> None:
     """在 Canvas 上绘制简易折线趋势图（坐标轴/网格/末值标注，纯 Token 配色）。"""
     canvas.delete("all")
     fg, muted, line = theme.fg, theme.muted, theme.line

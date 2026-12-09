@@ -8,6 +8,7 @@
 之所以不直接布局在屏幕坐标，是为了缩放/平移时不用重算布局。
 """
 from __future__ import annotations
+from jalur.i18n import tr, trf
 
 import math
 import threading
@@ -33,13 +34,13 @@ class TopologyPage(Page):
 
     def __init__(self, master, app):
         super().__init__(master, app)
-        hdr = page_header(self, "拓扑", "控制器实时拓扑：LLDP 实测链路（实线）+ 台账链路（虚线）",
-                          "控制器 / 拓扑")
-        self.btn_discover = WButton(hdr.actions, text="⟳ 从设备发现", command=self.discover)
+        hdr = page_header(self, tr("拓扑"), tr("控制器实时拓扑：LLDP 实测链路（实线）+ 台账链路（虚线）"),
+                          tr("控制器 / 拓扑"))
+        self.btn_discover = WButton(hdr.actions, text=tr("⟳ 从设备发现"), command=self.discover)
         self.btn_discover.pack(side=tk.LEFT, padx=(0, 6))
-        WButton(hdr.actions, text="刷新", command=self.refresh).pack(side=tk.LEFT)
+        WButton(hdr.actions, text=tr("刷新"), command=self.refresh).pack(side=tk.LEFT)
 
-        self.var_stat = tk.StringVar(value="加载中…")
+        self.var_stat = tk.StringVar(value=tr("加载中…"))
 
         body = tk.Frame(self, bg=theme.bg)
         body.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 18))
@@ -47,13 +48,13 @@ class TopologyPage(Page):
         body.columnconfigure(1, weight=0, minsize=300)
         body.rowconfigure(0, weight=1)
 
-        card = SectionCard(body, title="拓扑画布", desc="滚轮缩放 · 拖拽平移 · 单击节点查看详情")
+        card = SectionCard(body, title=tr("拓扑画布"), desc=tr("滚轮缩放 · 拖拽平移 · 单击节点查看详情"))
         card.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
 
         # 视图控件放在卡片头部，避免和页面级动作挤在一行
         bar = card.actions
-        self.cmb_layout = tk.StringVar(value="力导向")
-        layout_menu = tk.OptionMenu(bar, self.cmb_layout, "力导向", "环形", "分层",
+        self.cmb_layout = tk.StringVar(value=tr("力导向"))
+        layout_menu = tk.OptionMenu(bar, self.cmb_layout, tr("力导向"), tr("环形"), tr("分层"),
                                     command=lambda _v: self.relayout())
         layout_menu.config(bg=theme.panel, fg=theme.fg, relief=tk.FLAT, bd=0,
                            highlightthickness=1, highlightbackground=theme.line,
@@ -61,14 +62,14 @@ class TopologyPage(Page):
                            cursor="hand2", padx=8, pady=3)
         layout_menu["menu"].config(font=FONT_SMALL)
         layout_menu.pack(side=tk.LEFT, padx=(0, 6))
-        fit_btn = WButton(bar, text="⤢ 适配", command=self.fit)
+        fit_btn = WButton(bar, text=tr("⤢ 适配"), command=self.fit)
         fit_btn.pack(side=tk.LEFT)
 
         # 过滤条单独一行（卡片内），避免和布局控件挤在同一行被裁切
         filters = tk.Frame(card.body, bg=theme.panel)
         filters.pack(fill=tk.X, pady=(0, 8))
         self.var_search = tk.StringVar(value="")
-        tk.Label(filters, text="搜索", bg=theme.panel, fg=theme.faint,
+        tk.Label(filters, text=tr("搜索"), bg=theme.panel, fg=theme.faint,
                  font=FONT_SMALL).pack(side=tk.LEFT, padx=(0, 6))
         entry = tk.Entry(filters, textvariable=self.var_search, width=18,
                          bg=theme.panel, fg=theme.fg, relief=tk.FLAT,
@@ -77,12 +78,12 @@ class TopologyPage(Page):
         entry.pack(side=tk.LEFT, ipady=3, padx=(0, 14))
         self.var_search.trace_add("write", lambda *_: self._draw())
         self.var_managed = tk.BooleanVar(value=False)
-        tk.Checkbutton(filters, text="仅显示纳管设备", variable=self.var_managed,
+        tk.Checkbutton(filters, text=tr("仅显示纳管设备"), variable=self.var_managed,
                        command=self._draw, bg=theme.panel, fg=theme.muted,
                        selectcolor=theme.panel, activebackground=theme.panel,
                        activeforeground=theme.fg, highlightthickness=0, bd=0,
                        font=FONT_SMALL, cursor="hand2").pack(side=tk.LEFT)
-        tk.Label(filters, text="（搜索支持节点名与厂商）", bg=theme.panel,
+        tk.Label(filters, text=tr("（搜索支持节点名与厂商）"), bg=theme.panel,
                  fg=theme.faint, font=FONT_SMALL).pack(side=tk.RIGHT)
 
         self.canvas = tk.Canvas(card.body, bg=theme.topo_bg, highlightthickness=0, bd=0)
@@ -104,16 +105,16 @@ class TopologyPage(Page):
         side = tk.Frame(body, bg=theme.bg)
         side.grid(row=0, column=1, sticky="nsew")
 
-        stat_card = SectionCard(side, title="概览")
+        stat_card = SectionCard(side, title=tr("概览"))
         stat_card.pack(fill=tk.X, pady=(0, 12))
         tk.Label(stat_card.body, textvariable=self.var_stat, bg=theme.panel,
                  fg=theme.fg, font=FONT_SMALL, justify=tk.LEFT, anchor="w",
                  wraplength=250).pack(fill=tk.X)
 
-        self.inspector = SectionCard(side, title="节点详情")
+        self.inspector = SectionCard(side, title=tr("节点详情"))
         self.inspector.pack(fill=tk.BOTH, expand=True)
         self.inspector_hint = tk.Label(
-            self.inspector.body, text="未选择节点\n\n在画布上单击任意节点查看属性与邻居",
+            self.inspector.body, text=tr("未选择节点\n\n在画布上单击任意节点查看属性与邻居"),
             bg=theme.panel, fg=theme.faint, font=FONT_SMALL, justify=tk.LEFT, anchor="w")
         self.inspector_hint.pack(fill=tk.X)
 
@@ -141,11 +142,8 @@ class TopologyPage(Page):
         stats = store.graph.stats()
         flash = store.flashed_nodes()
         self.var_stat.set(
-            f"节点：{stats['nodes']}\n链路：{stats['links']}\n"
-            f"纳管：{stats['managed']}    孤立：{stats['isolated']}\n"
-            f"链路来源：LLDP {stats['by_source'].get('lldp', 0)} / "
-            f"台账 {stats['by_source'].get('ledger', 0)}"
-            + (f"\n最近变化：{len(flash)} 个节点" if flash else ""))
+            trf("节点：{0}\n链路：{1}\n纳管：{2}    孤立：{3}\n链路来源：LLDP {4} / 台账 {5}", stats['nodes'], stats['links'], stats['managed'], stats['isolated'], stats['by_source'].get('lldp', 0), stats['by_source'].get('ledger', 0))
+            + (trf("\n最近变化：{0} 个节点", len(flash)) if flash else ""))
         layout_key = (frozenset(store.graph.nodes), self.cmb_layout.get())
         if layout_key != getattr(self, "_layout_key", None):
             self._relayout_silent()
@@ -173,13 +171,13 @@ class TopologyPage(Page):
             tk.Label(row, text=label, bg=theme.panel, fg=theme.muted,
                      font=FONT_SMALL).pack(side=tk.LEFT, padx=(5, 0))
 
-        add_line("LLDP 实测链路", False)
-        add_line("台账链路", True)
+        add_line(tr("LLDP 实测链路"), False)
+        add_line(tr("台账链路"), True)
 
         vendors = sorted({(n.vendor or "generic")
                           for n in self.app.controller_store.graph.nodes.values()})
         if not vendors:
-            tk.Label(vendor_row, text="尚无节点", bg=theme.panel, fg=theme.faint,
+            tk.Label(vendor_row, text=tr("尚无节点"), bg=theme.panel, fg=theme.faint,
                      font=FONT_SMALL).pack(side=tk.LEFT)
         for vendor in vendors:
             row = tk.Frame(vendor_row, bg=theme.panel)
@@ -199,9 +197,9 @@ class TopologyPage(Page):
             self._pos = {}
             return
         mode = self.cmb_layout.get()
-        if mode == "环形":
+        if mode == tr("环形"):
             self._pos = _layout_ring(names)
-        elif mode == "分层":
+        elif mode == tr("分层"):
             self._pos = _layout_layers(graph)
         else:
             self._pos = _layout_force(graph)
@@ -282,11 +280,11 @@ class TopologyPage(Page):
             self._grid_size = (w, h)
         graph = self.app.controller_store.graph
         if not self._pos:
-            c.create_text(w / 2, h / 2 - 10, text="拓扑为空",
+            c.create_text(w / 2, h / 2 - 10, text=tr("拓扑为空"),
                           fill=theme.muted, font=("Microsoft YaHei UI", 12),
                           tags=("hint",))
             c.create_text(w / 2, h / 2 + 16,
-                          text="在「设备清单」添加设备，或点右上角「从设备发现」",
+                          text=tr("在「设备清单」添加设备，或点右上角「从设备发现」"),
                           fill=theme.faint, font=FONT_SMALL, tags=("hint",))
             return
         # 一次算好屏幕坐标，边和节点共用（避免同一点重复变换 N 次）
@@ -425,16 +423,16 @@ class TopologyPage(Page):
         graph = self.app.controller_store.graph
         name = self._selected
         if not name or name not in graph.nodes:
-            tk.Label(self.inspector.body, text="未选择节点\n\n在画布上单击节点查看属性与邻居",
+            tk.Label(self.inspector.body, text=tr("未选择节点\n\n在画布上单击节点查看属性与邻居"),
                      bg=theme.panel, fg=theme.faint, font=FONT_SMALL,
                      justify=tk.LEFT, anchor="w").pack(fill=tk.X)
             return
         node = graph.nodes[name]
         vendor = node.vendor or "generic"
-        KeyValue(self.inspector.body, "节点", name, width=7).pack(fill=tk.X, pady=1)
+        KeyValue(self.inspector.body, tr("节点"), name, width=7).pack(fill=tk.X, pady=1)
         row = tk.Frame(self.inspector.body, bg=theme.panel)
         row.pack(fill=tk.X, pady=1)
-        tk.Label(row, text="厂商", width=7, anchor="w", bg=theme.panel,
+        tk.Label(row, text=tr("厂商"), width=7, anchor="w", bg=theme.panel,
                  fg=theme.muted, font=FONT_SMALL).pack(side=tk.LEFT)
         dot = tk.Canvas(row, width=10, height=10, bg=theme.panel, highlightthickness=0)
         dot.pack(side=tk.LEFT)
@@ -442,21 +440,21 @@ class TopologyPage(Page):
                         outline="")
         tk.Label(row, text=f" {vendor}", bg=theme.panel, fg=theme.fg,
                  font=FONT_SMALL).pack(side=tk.LEFT)
-        KeyValue(self.inspector.body, "类型", KIND_LABEL.get(node.kind, node.kind),
+        KeyValue(self.inspector.body, tr("类型"), tr(KIND_LABEL.get(node.kind, node.kind)),
                  width=7).pack(fill=tk.X, pady=1)
-        KeyValue(self.inspector.body, "纳管", "是（有凭据）" if node.managed else "否（仅发现）",
+        KeyValue(self.inspector.body, tr("纳管"), tr("是（有凭据）") if node.managed else tr("否（仅发现）"),
                  width=7).pack(fill=tk.X, pady=1)
-        KeyValue(self.inspector.body, "度数", str(graph.degree(name)),
+        KeyValue(self.inspector.body, tr("度数"), str(graph.degree(name)),
                  width=7).pack(fill=tk.X, pady=1)
         if node.attrs.get("host"):
-            KeyValue(self.inspector.body, "地址", node.attrs["host"], width=7).pack(fill=tk.X, pady=1)
+            KeyValue(self.inspector.body, tr("地址"), node.attrs["host"], width=7).pack(fill=tk.X, pady=1)
 
         tk.Frame(self.inspector.body, bg=theme.line, height=1).pack(fill=tk.X, pady=8)
-        tk.Label(self.inspector.body, text="邻居", bg=theme.panel, fg=theme.muted,
+        tk.Label(self.inspector.body, text=tr("邻居"), bg=theme.panel, fg=theme.muted,
                  font=FONT_SMALL, anchor="w").pack(fill=tk.X)
         neighbors = graph.neighbors(name)
         if not neighbors:
-            tk.Label(self.inspector.body, text="孤立节点（无链路）", bg=theme.panel,
+            tk.Label(self.inspector.body, text=tr("孤立节点（无链路）"), bg=theme.panel,
                      fg=theme.faint, font=FONT_SMALL, anchor="w").pack(fill=tk.X, pady=4)
         for peer, port in neighbors:
             line = tk.Frame(self.inspector.body, bg=theme.panel)
@@ -471,11 +469,11 @@ class TopologyPage(Page):
         devices = [d for d in self.app.inventory.devices
                    if topo_mod.DISCOVERY_COMMANDS.get(d.vendor)]
         if not devices:
-            self.app.set_status("没有可发现拓扑的设备（需要华为/思科/H3C/锐捷）")
+            self.app.set_status(tr("没有可发现拓扑的设备（需要华为/思科/H3C/锐捷）"))
             return
         self._busy = True
-        self.btn_discover.set_loading(True, "发现中…")
-        self.app.set_status(f"正在从 {len(devices)} 台设备采集邻居…")
+        self.btn_discover.set_loading(True, tr("发现中…"))
+        self.app.set_status(trf("正在从 {0} 台设备采集邻居…", len(devices)))
 
         def worker():
             from jalur.lib.controller import deploy as deploy_mod
@@ -491,7 +489,7 @@ class TopologyPage(Page):
         self._busy = False
         self.btn_discover.set_loading(False)
         if error is not None:
-            self.app.set_status(f"发现失败：{error}")
+            self.app.set_status(trf("发现失败：{0}", error))
             return
         store = self.app.controller_store
         if topo is not None:
@@ -500,7 +498,7 @@ class TopologyPage(Page):
         store.sync_inventory()
         self.refresh()
         stats = store.graph.stats()
-        self.app.set_status(f"拓扑已更新：{stats['nodes']} 节点 / {stats['links']} 链路")
+        self.app.set_status(trf("拓扑已更新：{0} 节点 / {1} 链路", stats['nodes'], stats['links']))
 
 
 # ══════════════════════════════════════════════════════════════════════

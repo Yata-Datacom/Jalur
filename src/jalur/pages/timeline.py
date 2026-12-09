@@ -1,5 +1,6 @@
 """时间线工作区：事件 + 配置快照 + 意图运行，一条按时间排序的排障视图。"""
 from __future__ import annotations
+from jalur.i18n import tr, trf
 
 import tkinter as tk
 
@@ -14,20 +15,20 @@ FOCUS_FALLBACK = {"event": "events", "backup": "inventory", "intent": "controlle
 class TimelinePage(Page):
     def __init__(self, master, app):
         super().__init__(master, app)
-        hdr = page_header(self, "时间线",
-                          "事件 / 配置快照 / 意图运行合成一条时间轴，排障先看这里",
-                          "系统 / 时间线")
-        WButton(hdr.actions, text="刷新", command=self.refresh).pack(side=tk.LEFT)
+        hdr = page_header(self, tr("时间线"),
+                          tr("事件 / 配置快照 / 意图运行合成一条时间轴，排障先看这里"),
+                          tr("系统 / 时间线"))
+        WButton(hdr.actions, text=tr("刷新"), command=self.refresh).pack(side=tk.LEFT)
 
         self.var_stat = tk.StringVar(value="")
-        card = SectionCard(self, title="最近 120 条",
-                           desc="按时间倒序；点行看详情，双击跳到对应页面定位")
+        card = SectionCard(self, title=tr("最近 120 条"),
+                           desc=tr("按时间倒序；点行看详情，双击跳到对应页面定位"))
         card.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 18))
         self.table = DataTable(
             card.body,
             columns=["time", "kind", "device", "title", "detail"],
-            headings={"time": "时间", "kind": "类型", "device": "设备",
-                      "title": "内容", "detail": "详情"},
+            headings={"time": tr("时间"), "kind": tr("类型"), "device": tr("设备"),
+                      "title": tr("内容"), "detail": tr("详情")},
             widths={"time": 110, "kind": 80, "device": 130, "title": 380, "detail": 160},
             height=18)
         self.table.pack(fill=tk.BOTH, expand=True)
@@ -56,15 +57,15 @@ class TimelinePage(Page):
         with self.table.preserve_selection():
             if not self.items:
                 self.table.set_rows([(
-                    "—", "提示", "—",
-                    "还没有可展示的记录：载入演示数据或跑一次备份/意图", "")])
-                self.var_stat.set("时间线为空")
+                    "—", tr("提示"), "—",
+                    tr("还没有可展示的记录：载入演示数据或跑一次备份/意图"), "")])
+                self.var_stat.set(tr("时间线为空"))
                 return
             self.table.set_rows(
                 [(item.time_text, item.kind_label, item.device or "—",
                   item.title, item.detail) for item in self.items],
                 [(item.severity,) for item in self.items])
-        self.var_stat.set(f"{len(self.items)} 条记录（最新在上）")
+        self.var_stat.set(trf("{0} 条记录（最新在上）", len(self.items)))
 
     def _show_detail(self):
         selection = self.tree.selection()

@@ -35,7 +35,7 @@ from jalur import demo as demo_mod  # noqa: E402
 from jalur.lib.controller.restapi import ControllerAPI, ControllerState  # noqa: E402
 from jalur.lib.inventory import Inventory  # noqa: E402
 from jalur.lib.migrations import ensure_current  # noqa: E402
-from jalur.i18n import LANGUAGES, i18n, tr  # noqa: E402
+from jalur.i18n import LANGUAGES, i18n, tr, trf  # noqa: E402
 from jalur.icons import ICON_SIZE, draw_icon  # noqa: E402
 from jalur.lib.settings import load_settings, save_settings  # noqa: E402
 from jalur.paths import resource_dir  # noqa: E402
@@ -168,7 +168,7 @@ class JalurApp(tk.Tk):
         self._schedule_auto_refresh()
         self._schedule_ui_drain()
         self.event_bus.publish("controller.started",
-                               f"控制器已启动 · REST v2 就绪于 127.0.0.1:{self.controller_api.port}",
+                               trf("控制器已启动 · REST v2 就绪于 127.0.0.1:{0}", self.controller_api.port),
                                source="app", version=__version__)
 
     # ══════════════════════════════════════════════════════════════════
@@ -184,7 +184,7 @@ class JalurApp(tk.Tk):
         self.top.pack(fill=tk.X)
         self.top.pack_propagate(False)
 
-        self.var_status = tk.StringVar(value="就绪")
+        self.var_status = tk.StringVar(value=tr("就绪"))
         self.var_clock = tk.StringVar(value="")
         self.var_ptitle = tk.StringVar(value="")
         self.var_updated = tk.StringVar(value="")
@@ -218,7 +218,7 @@ class JalurApp(tk.Tk):
                  fg=theme.chrome_muted, font=FONT_SMALL).pack(side=tk.RIGHT, padx=(0, 14))
         tk.Label(self.top, textvariable=self.var_updated, bg=theme.chrome,
                  fg=theme.chrome_muted, font=FONT_SMALL).pack(side=tk.RIGHT, padx=(0, 8))
-        self.status_dot = StatusDot(self.top, text="控制器在线", tone="ok",
+        self.status_dot = StatusDot(self.top, text=tr("控制器在线"), tone="ok",
                                     bg=theme.chrome)
         self.status_dot.pack(side=tk.RIGHT, padx=(0, 12))
         tk.Label(self.top, textvariable=self.var_status, bg=theme.chrome,
@@ -234,15 +234,15 @@ class JalurApp(tk.Tk):
         skin_menu = tk.Menu(look_menu, tearoff=0, font=FONT_SMALL)
         for key, defn in SKINS.items():
             mark = "●" if key == theme.skin else "○"
-            skin_menu.add_command(label=f"{mark} {defn['label']}",
+            skin_menu.add_command(label=f"{mark} {tr(defn['label'])}",
                                   command=lambda k=key: self.apply_theme(theme.mode, None, k))
-        look_menu.add_cascade(label="皮肤", menu=skin_menu)
+        look_menu.add_cascade(label=tr("皮肤"), menu=skin_menu)
         hue_menu = tk.Menu(look_menu, tearoff=0, font=FONT_SMALL)
         for hue in PRIMARY_HUES:
             mark = "●" if hue == theme.hue else "○"
-            hue_menu.add_command(label=f"{mark} {hue}色",
+            hue_menu.add_command(label=f"{mark} {tr(hue + chr(0x8272))}",
                                  command=lambda h=hue: self.apply_theme(theme.mode, h))
-        look_menu.add_cascade(label="强调色", menu=hue_menu)
+        look_menu.add_cascade(label=tr("强调色"), menu=hue_menu)
         self.mb_look["menu"] = look_menu
         self.mb_look.pack(side=tk.RIGHT, padx=(0, 6))
 
@@ -268,13 +268,13 @@ class JalurApp(tk.Tk):
                                   command=self.toggle_mode)
         self.btn_mode.pack(side=tk.RIGHT, padx=(0, 6))
 
-        tk.Button(self.top, text="?  引导", bg=theme.chrome, fg=theme.chrome_muted,
+        tk.Button(self.top, text=tr("?  引导"), bg=theme.chrome, fg=theme.chrome_muted,
                   relief=tk.FLAT, bd=0, activebackground=theme.chrome_alt,
                   activeforeground=theme.chrome_fg, font=FONT_SMALL, cursor="hand2",
                   command=self.open_help).pack(side=tk.RIGHT, padx=(0, 10))
 
         self.var_auto = tk.BooleanVar(value=self.auto_refresh)
-        tk.Checkbutton(self.top, text="自动 10s", variable=self.var_auto,
+        tk.Checkbutton(self.top, text=tr("自动 10s"), variable=self.var_auto,
                        command=self.toggle_auto_refresh,
                        bg=theme.chrome, fg=theme.chrome_muted,
                        selectcolor=theme.chrome_alt,
@@ -416,7 +416,7 @@ class JalurApp(tk.Tk):
     # 主题
     # ══════════════════════════════════════════════════════════════════
     def _mode_label(self) -> str:
-        return "☀ 浅色" if theme.mode == "dark" else "🌙 深色"
+        return tr("☀ 浅色") if theme.mode == "dark" else tr("🌙 深色")
 
     def toggle_mode(self):
         self.apply_theme("dark" if theme.mode == "light" else "light", theme.hue)
@@ -424,7 +424,7 @@ class JalurApp(tk.Tk):
     def apply_theme(self, mode_or_name: str, hue: str | None = None,
                     skin: str | None = None):
         mode = mode_or_name if mode_or_name in ("light", "dark") else (
-            "light" if ("浅" in mode_or_name or "亮" in mode_or_name) else "dark")
+            "light" if (tr("浅") in mode_or_name or tr("亮") in mode_or_name) else "dark")
         theme.use_mode(mode, hue, skin)
         self.settings["theme_mode"] = theme.mode
         self.settings["theme_hue"] = theme.hue
@@ -452,8 +452,7 @@ class JalurApp(tk.Tk):
             old_main.destroy()
 
         self.show(self._active_key if self._active_key in PAGE_REGISTRY else "dashboard")
-        self.set_status(f"外观已切换：{theme.skin_label} · {theme.hue}色 · "
-                        f"{'深色' if theme.mode == 'dark' else '浅色'}")
+        self.set_status(trf("外观已切换：{0} · {1} · {2}", theme.skin_label, theme.hue_label, tr("深色") if theme.mode == "dark" else tr("浅色")))
 
     # ══════════════════════════════════════════════════════════════════
     # 界面语言
@@ -484,7 +483,7 @@ class JalurApp(tk.Tk):
             old_main.destroy()
 
         self.show(self._active_key if self._active_key in PAGE_REGISTRY else "dashboard")
-        self.set_status(tr("界面语言已切换：{lang}", lang=i18n.label()))
+        self.set_status(tr(tr("界面语言已切换：{lang}"), lang=i18n.label()))
 
     # ══════════════════════════════════════════════════════════════════
     # 工作区切换
@@ -509,7 +508,7 @@ class JalurApp(tk.Tk):
                 pass
         if hasattr(page, "on_show"):
             page.on_show()
-        self.set_status(tr("就绪"))
+        self.set_status(tr(tr("就绪")))
 
     def clear_demo_data(self) -> int:
         """清除演示设备/链路并同步图与页面（载入与清除成对出现）。"""
@@ -524,8 +523,8 @@ class JalurApp(tk.Tk):
                     getattr(page, hook)()
                 except Exception:      # noqa: BLE001
                     pass
-        self.event_bus.publish("demo.cleared", f"已清除 {removed} 台演示设备", source="app")
-        self.set_status(f"演示数据已清除：{removed} 台设备")
+        self.event_bus.publish("demo.cleared", trf("已清除 {0} 台演示设备", removed), source="app")
+        self.set_status(trf("演示数据已清除：{0} 台设备", removed))
         return removed
 
     def refresh_dashboard(self):
@@ -551,7 +550,7 @@ class JalurApp(tk.Tk):
             return False
         self.var_updated.set(datetime.now().strftime("%H:%M:%S"))
         if not silent:
-            self.set_status(f"已刷新 · {self.var_updated.get()}")
+            self.set_status(trf("已刷新 · {0}", self.var_updated.get()))
         return True
 
     def toggle_auto_refresh(self):
@@ -560,10 +559,10 @@ class JalurApp(tk.Tk):
         save_settings(self.settings, BASE_DIR)
         if self.auto_refresh:
             self._schedule_auto_refresh()
-            self.set_status("已开启自动刷新（10 秒）")
+            self.set_status(tr("已开启自动刷新（10 秒）"))
         else:
             self._cancel_auto_refresh()
-            self.set_status("已关闭自动刷新，可用 F5 手动刷新")
+            self.set_status(tr("已关闭自动刷新，可用 F5 手动刷新"))
 
     def _schedule_auto_refresh(self):
         self._cancel_auto_refresh()
@@ -632,7 +631,7 @@ class JalurApp(tk.Tk):
         self.settings["api_token"] = token
         self.settings["api_tokens"] = self.api_auth.export()
         save_settings(self.settings, BASE_DIR)
-        self.event_bus.publish("api.token_rotated", "REST API token 已轮换（旧 token 立即失效）",
+        self.event_bus.publish("api.token_rotated", tr("REST API token 已轮换（旧 token 立即失效）"),
                                source="app")
         return token
 
@@ -642,7 +641,7 @@ class JalurApp(tk.Tk):
         self.settings["api_tokens"] = self.api_auth.export()
         save_settings(self.settings, BASE_DIR)
         self.event_bus.publish("api.token_issued",
-                               f"已发放{'只读' if scope == 'read' else '可写'} token：{label or '未命名'}",
+                               trf("已发放{0} token：{1}", '只读' if scope == 'read' else '可写', label or '未命名'),
                                source="app")
         return token
 
@@ -652,7 +651,7 @@ class JalurApp(tk.Tk):
             return False
         self.settings["api_tokens"] = self.api_auth.export()
         save_settings(self.settings, BASE_DIR)
-        self.event_bus.publish("api.token_revoked", "子 token 已吊销", source="app")
+        self.event_bus.publish("api.token_revoked", tr("子 token 已吊销"), source="app")
         return True
 
     def _bind_shortcuts(self):

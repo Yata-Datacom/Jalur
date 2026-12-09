@@ -22,6 +22,7 @@
 值映射到新规范，保证业务页面零改动即可换肤。
 """
 from __future__ import annotations
+from jalur.i18n import tr, trf
 
 import tkinter as tk
 from tkinter import ttk
@@ -221,7 +222,7 @@ def on_color(bg: str) -> str:
 class Theme:
     """当前主题：皮肤（skin）+ 明/暗（mode）+ 强调色（hue）。页面通过 theme.xxx 动态读取。"""
 
-    def __init__(self, mode: str = "light", hue: str = "蓝",
+    def __init__(self, mode: str = "light", hue: str = tr("蓝"),
                  skin: str = DEFAULT_SKIN):
         self.hue = hue
         self.skin = skin
@@ -231,10 +232,10 @@ class Theme:
     def use_mode(self, mode: str, hue: str | None = None, skin: str | None = None):
         """切换外观：skin 给了就换皮肤（未显式给 hue 时强调色跟到该皮肤默认色）。"""
         if mode not in _MODE_BASE:
-            raise ValueError(f"未知模式: {mode}")
+            raise ValueError(trf("未知模式: {0}", mode))
         if skin is not None:
             if skin not in SKINS:
-                raise ValueError(f"未知皮肤: {skin}")
+                raise ValueError(trf("未知皮肤: {0}", skin))
             changed = skin != self.skin
             self.skin = skin
             if hue is None and changed:
@@ -275,7 +276,7 @@ class Theme:
 
     def use(self, name: str):
         """兼容旧接口：name 含 浅/亮 = light，否则 dark。"""
-        self.use_mode("light" if ("浅" in name or "亮" in name or name == "light") else "dark")
+        self.use_mode("light" if (tr("浅") in name or tr("亮") in name or name == "light") else "dark")
 
     def toggle_mode(self) -> str:
         """明暗互换并返回新模式。"""
@@ -292,21 +293,25 @@ class Theme:
 
     @property
     def skin_label(self) -> str:
-        return SKINS[self.skin]["label"]
+        return tr(SKINS[self.skin]["label"])
 
     @property
     def skin_short(self) -> str:
-        return SKINS[self.skin]["short"]
+        return tr(SKINS[self.skin]["short"])
 
     @property
     def skin_desc(self) -> str:
-        return SKINS[self.skin]["desc"]
+        return tr(SKINS[self.skin]["desc"])
+
+    @property
+    def hue_label(self) -> str:
+        return tr(self.hue + "色")
 
     def __getattr__(self, key):
         try:
             return self.tokens[key]
         except KeyError as e:
-            raise AttributeError(f"未知设计令牌: {key}") from e
+            raise AttributeError(trf("未知设计令牌: {0}", key)) from e
 
 
 # 拓扑图厂商节点色板（数据可视化色，非 UI 装饰）。

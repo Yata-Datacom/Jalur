@@ -217,4 +217,5 @@ compiled ──plan──▶ planned ──approve──▶ approved ──▶ d
 | `pages/tenants.py` | 租户与隔离域工作区（M1/M2 图形入口：清单 / 登记 / fabric 角色 / 编排预演） |
 | `pages/cloud.py` | 云侧接入工作区（M3 图形入口：端点配置 / 只读拉取 / 与租户地址池重叠比对） |
 | `theme.py` | 设计令牌 + 皮肤表（`SKINS`：外壳 / 内容区 / 强调色）+ `on_color()` 前景色计算 |
+| `i18n/` | 界面多语言（中 / English / Bahasa Melayu）：`tr()` / `trf()`；**键 = 中文原文**，缺译退回原文；译表 `en.py` / `ms.py` |
 | `app.py` | 外壳 + 主题 + **页面惰性构建（R11 LazyPages）** + pending_focus（R2） |

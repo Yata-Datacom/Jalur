@@ -9,6 +9,7 @@
 避免每条事件都触发一次 Treeview 更新。
 """
 from __future__ import annotations
+from jalur.i18n import tr, trf
 
 import tkinter as tk
 from tkinter import ttk
@@ -25,20 +26,20 @@ SEVERITY_TAG = {"info": "info", "warning": "warn", "critical": "err"}
 class EventsPage(Page):
     def __init__(self, master, app):
         super().__init__(master, app)
-        hdr = page_header(self, "事件", "控制器事件流、南向通道状态与下发审计", "控制器 / 事件")
-        self.var_filter = tk.StringVar(value="全部级别")
+        hdr = page_header(self, tr("事件"), tr("控制器事件流、南向通道状态与下发审计"), tr("控制器 / 事件"))
+        self.var_filter = tk.StringVar(value=tr("全部级别"))
         cmb = ttk.Combobox(hdr.actions, textvariable=self.var_filter, width=10,
-                           state="readonly", values=["全部级别", "仅告警", "仅严重"])
+                           state="readonly", values=[tr("全部级别"), tr("仅告警"), tr("仅严重")])
         cmb.pack(side=tk.LEFT, padx=(0, 6))
         cmb.bind("<<ComboboxSelected>>", lambda _e: self.refresh())
-        WButton(hdr.actions, text="刷新", command=self.refresh).pack(side=tk.LEFT, padx=(0, 6))
-        WButton(hdr.actions, text="清空事件", command=self.clear).pack(side=tk.LEFT)
+        WButton(hdr.actions, text=tr("刷新"), command=self.refresh).pack(side=tk.LEFT, padx=(0, 6))
+        WButton(hdr.actions, text=tr("清空事件"), command=self.clear).pack(side=tk.LEFT)
 
         tiles = tk.Frame(self, bg=theme.bg)
         tiles.pack(fill=tk.X, padx=20)
-        self.tile_total = StatTile(tiles, "事件总数", "0", "本次会话", "info")
-        self.tile_warn = StatTile(tiles, "告警", "0", "需关注", "warn")
-        self.tile_crit = StatTile(tiles, "严重", "0", "需立即处置", "err")
+        self.tile_total = StatTile(tiles, tr("事件总数"), "0", tr("本次会话"), "info")
+        self.tile_warn = StatTile(tiles, tr("告警"), "0", tr("需关注"), "warn")
+        self.tile_crit = StatTile(tiles, tr("严重"), "0", tr("需立即处置"), "err")
         for tile in (self.tile_total, self.tile_warn, self.tile_crit):
             tile.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
 
@@ -48,13 +49,13 @@ class EventsPage(Page):
         body.columnconfigure(1, weight=1, minsize=300)
         body.rowconfigure(0, weight=1)
 
-        card = SectionCard(body, title="事件流", desc="最新在上，保留最近 500 条")
+        card = SectionCard(body, title=tr("事件流"), desc=tr("最新在上，保留最近 500 条"))
         card.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
         self.table = DataTable(
             card.body,
             columns=["time", "sev", "topic", "source", "message"],
-            headings={"time": "时间", "sev": "级别", "topic": "主题",
-                      "source": "来源", "message": "消息"},
+            headings={"time": tr("时间"), "sev": tr("级别"), "topic": tr("主题"),
+                      "source": tr("来源"), "message": tr("消息")},
             widths={"time": 68, "sev": 60, "topic": 138, "source": 64, "message": 280},
             height=16)
         self.table.pack(fill=tk.BOTH, expand=True)
@@ -66,25 +67,25 @@ class EventsPage(Page):
         side = tk.Frame(body, bg=theme.bg)
         side.grid(row=0, column=1, sticky="nsew")
 
-        south = SectionCard(side, title="南向通道", desc="能力位与依赖状态")
+        south = SectionCard(side, title=tr("南向通道"), desc=tr("能力位与依赖状态"))
         south.pack(fill=tk.X, pady=(0, 12))
         self.south_box = tk.Frame(south.body, bg=theme.panel)
         self.south_box.pack(fill=tk.X)
 
-        sources = SectionCard(side, title="事件源", desc="syslog / SNMP trap 接进来才算“网络状态”")
+        sources = SectionCard(side, title=tr("事件源"), desc=tr("syslog / SNMP trap 接进来才算“网络状态”"))
         sources.pack(fill=tk.X, pady=(0, 12))
-        self.var_syslog = tk.StringVar(value="Syslog：未启动")
-        self.var_trap = tk.StringVar(value="SNMP Trap：未启动")
+        self.var_syslog = tk.StringVar(value=tr("Syslog：未启动"))
+        self.var_trap = tk.StringVar(value=tr("SNMP Trap：未启动"))
         tk.Label(sources.body, textvariable=self.var_syslog, bg=theme.panel,
                  fg=theme.muted, font=FONT_SMALL).pack(anchor="w")
         tk.Label(sources.body, textvariable=self.var_trap, bg=theme.panel,
                  fg=theme.muted, font=FONT_SMALL).pack(anchor="w", pady=(2, 6))
         row = tk.Frame(sources.body, bg=theme.panel)
         row.pack(fill=tk.X)
-        WButton(row, text="启动监听", command=self.start_sources).pack(side=tk.LEFT)
-        WButton(row, text="停止", command=self.stop_sources).pack(side=tk.LEFT, padx=(6, 0))
+        WButton(row, text=tr("启动监听"), command=self.start_sources).pack(side=tk.LEFT)
+        WButton(row, text=tr("停止"), command=self.stop_sources).pack(side=tk.LEFT, padx=(6, 0))
 
-        audit = SectionCard(side, title="下发审计", desc="真实下发记录（无密码）")
+        audit = SectionCard(side, title=tr("下发审计"), desc=tr("真实下发记录（无密码）"))
         audit.pack(fill=tk.BOTH, expand=True)
         self.audit_text = tk.Text(audit.body, height=12, bg=theme.panel, fg=theme.fg,
                                   relief=tk.FLAT, font=("Consolas", 9), wrap="none",
@@ -124,9 +125,9 @@ class EventsPage(Page):
     # ── 刷新 ──
     def _min_severity(self) -> str | None:
         label = self.var_filter.get()
-        if label == "仅严重":
+        if label == tr("仅严重"):
             return "critical"
-        if label == "仅告警":
+        if label == tr("仅告警"):
             return "warning"
         return None
 
@@ -148,12 +149,12 @@ class EventsPage(Page):
         with self.table.preserve_selection():
             if not events:
                 self.table.set_rows([(
-                    "—", "ℹ 提示", "—", "—",
-                    "暂无事件：可在下方「事件源」启动监听，或在拓扑页做一次发现")])
+                    "—", tr("ℹ 提示"), "—", "—",
+                    tr("暂无事件：可在下方「事件源」启动监听，或在拓扑页做一次发现"))])
             else:
                 self.table.set_rows(
                     [(event.to_dict()["time"],
-                      SEVERITY_TEXT.get(event.severity, event.severity),
+                      tr(SEVERITY_TEXT.get(event.severity, event.severity)),
                       event.topic, event.source or "—", event.message)
                      for event in events],
                     [(SEVERITY_TAG.get(event.severity, "info"),) for event in events])
@@ -182,11 +183,11 @@ class EventsPage(Page):
         for adapter in self.app.controller_store.registry.describe():
             row = tk.Frame(self.south_box, bg=theme.panel)
             row.pack(fill=tk.X, pady=3)
-            Tag(row, text="就绪" if adapter["available"] else "缺依赖",
+            Tag(row, text=tr("就绪") if adapter["available"] else tr("缺依赖"),
                 kind="ok" if adapter["available"] else "warn").pack(side=tk.LEFT)
             tk.Label(row, text=adapter["name"], bg=theme.panel, fg=theme.fg,
                      font=FONT_SMALL).pack(side=tk.LEFT, padx=(8, 4))
-            tk.Label(row, text=f"{len(adapter['capabilities'])} 项能力", bg=theme.panel,
+            tk.Label(row, text=trf("{0} 项能力", len(adapter['capabilities'])), bg=theme.panel,
                      fg=theme.faint, font=FONT_SMALL).pack(side=tk.RIGHT)
         self._render_sources()
 
@@ -195,11 +196,9 @@ class EventsPage(Page):
         syslog = status["syslog"]
         trap = status["snmp_trap"]
         self.var_syslog.set(
-            f"Syslog：{'运行中 UDP ' + str(syslog['port']) if syslog['running'] else '未启动'}"
-            f"（已收 {syslog['received']} 条）")
+            trf("Syslog：{0}（已收 {1} 条）", '运行中 UDP ' + str(syslog['port']) if syslog['running'] else '未启动', syslog['received']))
         self.var_trap.set(
-            f"SNMP Trap：{'运行中 UDP ' + str(trap['port']) if trap['running'] else '未启动'}"
-            f"（已收 {trap['received']} 条）")
+            trf("SNMP Trap：{0}（已收 {1} 条）", '运行中 UDP ' + str(trap['port']) if trap['running'] else '未启动', trap['received']))
 
     def start_sources(self):
         store = self.app.controller_store
@@ -209,14 +208,14 @@ class EventsPage(Page):
             if not store.snmp_trap.running:
                 store.start_snmp_trap()
         except OSError as exc:
-            self.app.set_status(f"监听启动失败（端口被占用？）：{exc}")
+            self.app.set_status(trf("监听启动失败（端口被占用？）：{0}", exc))
             return
-        self.app.set_status("Syslog / SNMP Trap 监听已启动，设备指向本机即可看到事件")
+        self.app.set_status(tr("Syslog / SNMP Trap 监听已启动，设备指向本机即可看到事件"))
         self.refresh()
 
     def stop_sources(self):
         self.app.controller_store.stop_listeners()
-        self.app.set_status("事件源监听已停止")
+        self.app.set_status(tr("事件源监听已停止"))
         self.refresh()
 
     def _render_audit(self):
@@ -226,9 +225,9 @@ class EventsPage(Page):
             lines.append(f"{entry.get('time', '')}  {entry.get('action', '')}  "
                          f"{entry.get('device', '')}  {entry.get('status', '')}")
         self.audit_text.delete("1.0", "end")
-        self.audit_text.insert("1.0", "\n".join(lines) or "暂无下发记录")
+        self.audit_text.insert("1.0", "\n".join(lines) or tr("暂无下发记录"))
 
     def clear(self):
         self.app.event_bus.clear()
-        self.app.event_bus.publish("events.cleared", "事件历史已清空", source="ui")
+        self.app.event_bus.publish("events.cleared", tr("事件历史已清空"), source="ui")
         self.refresh()

@@ -14,7 +14,7 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 <a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/Jalur/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-565%20passed-8FBCBB?style=for-the-badge" alt="565 tests" />
+<img src="https://img.shields.io/badge/tests-584%20passed-8FBCBB?style=for-the-badge" alt="584 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
@@ -22,6 +22,9 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 > **Renamed to Jalur (v4.8.0).** The project was *NetWright* before (and *NetForge* before that).
 > The Python package is now `jalur`, the executable is `Jalur.exe`, and the data files are `jalur_*.json` —
 > **old files are still read automatically**, so your settings, device ledger and controller state carry over.
+
+> **The interface speaks three languages** (v4.9.0): 简体中文 · English · Bahasa Melayu.
+> Pick one from the **🌐** menu in the top bar — the choice is saved and applied instantly.
 
 > A network engineer's day is sliced across seven or eight tools: Excel for the asset ledger, SecureCRT for CLI,
 > Notepad for templates, a browser for subnet math, scripts for inspection…
@@ -37,7 +40,7 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 
 **⬇️ Download:** [Releases](https://github.com/Yata-Datacom/Jalur/releases) — single-file Windows exe, no install, no Python.
 
-**v4.5.0** · [CHANGELOG](CHANGELOG.md) · [User guide](docs/USER_GUIDE.md) · [Development & Tests](#-development)
+**v4.9.0** · [CHANGELOG](CHANGELOG.md) · [User guide](docs/USER_GUIDE.md) · [Development & Tests](#-development)
 
 ---
 

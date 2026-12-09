@@ -554,6 +554,16 @@ Dry-Run 之后，一条意图会经历：**预演 → 下发 → 校验 →（�
   Canvas 手绘，不随系统字体变），改一处全局生效
 - 选择持久化在 `jalur_settings.json`
 
+### 11.1 界面语言（v4.9.0）
+
+- **顶栏右侧 🌐 菜单**：简体中文 / English / Bahasa Melayu 三选一，切换即刻生效
+  （外壳与当前页面一起重建，不留半中半英的旧文案）
+- 语言选择持久化在 `jalur_settings.json` 的 `ui_language`，下次启动照旧生效
+- 三种语言的界面文案**全部译完**（含引导说明与报错解释），键就是中文原文：
+  改了中文不会让译文失效，漏译一眼可辨
+- 想自己补译文：改 `src/jalur/i18n/en.py` / `ms.py` 里的 `CATALOG` 即可，
+  然后跑 `python tools/i18n_check.py` 核对覆盖率（CI 也会跑这一关）
+
 ---
 
 ## 12. REST API
