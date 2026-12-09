@@ -33,10 +33,10 @@ dev = ["pytest>=8", "ruff>=0.6", "pillow>=10", "pyinstaller>=6"]
 openflow = ["os-ken"]   # R5 可选：装了才有 OpenFlow 真实下发通道，不装不能崩
 
 [project.urls]
-Homepage = "https://github.com/Yata-Datacom/NetWright"
-Documentation = "https://github.com/Yata-Datacom/NetWright/blob/main/docs/USER_GUIDE.zh-CN.md"
-Changelog = "https://github.com/Yata-Datacom/NetWright/blob/main/CHANGELOG.md"
-"Issue Tracker" = "https://github.com/Yata-Datacom/NetWright/issues"
+Homepage = "https://github.com/Yata-Datacom/Jalur"
+Documentation = "https://github.com/Yata-Datacom/Jalur/blob/main/docs/USER_GUIDE.zh-CN.md"
+Changelog = "https://github.com/Yata-Datacom/Jalur/blob/main/CHANGELOG.md"
+"Issue Tracker" = "https://github.com/Yata-Datacom/Jalur/issues"
 
 [project.scripts]
 jalur = "jalur.app:main"

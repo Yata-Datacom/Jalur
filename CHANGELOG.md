@@ -18,8 +18,9 @@
   （更早的 `netforge_*` 仍然认），老用户升级后设置、设备台账、控制器状态、云侧端点都还在。
   旧文件不会被删除，也不需要手动改名。
 - **REST 路径不变**：`/api/v2/*` 与 `/api/v4/*` 一字未改，已有脚本不受影响。
-- GitHub 仓库地址保持原样（`Yata-Datacom/NetWright`）——仓库还没改名，
-  先把链接改过去只会变成死链。
+- GitHub 仓库已改名为 `Yata-Datacom/Jalur`：旧地址返回 301 自动重定向，已有 clone
+  与外部链接都不会断；建议更新 remote：
+  `git remote set-url origin https://github.com/Yata-Datacom/Jalur.git`。
 
 ### Fixed
 - 改名后 `tests/conftest.py` 等测试夹具仍指向旧模块路径导致 import 失败的问题，

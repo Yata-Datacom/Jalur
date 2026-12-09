@@ -9,9 +9,9 @@
 
 <sub>[**English**](README.md) · [**简体中文**](README.zh-CN.md) · [**使用指南**](docs/USER_GUIDE.zh-CN.md)</sub>
 
-<a href="https://github.com/Yata-Datacom/NetWright/releases"><img src="https://img.shields.io/github/v/release/Yata-Datacom/NetWright?style=for-the-badge&color=5E81AC&label=Download" alt="Download" /></a>
-<a href="https://github.com/Yata-Datacom/NetWright/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/NetWright/ci?style=for-the-badge&label=CI&color=5E81AC&logo=githubactions&logoColor=white" alt="CI" /></a>
-<a href="https://github.com/Yata-Datacom/NetWright/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/NetWright/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
+<a href="https://github.com/Yata-Datacom/Jalur/releases"><img src="https://img.shields.io/github/v/release/Yata-Datacom/NetWright?style=for-the-badge&color=5E81AC&label=Download" alt="Download" /></a>
+<a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/NetWright/ci?style=for-the-badge&label=CI&color=5E81AC&logo=githubactions&logoColor=white" alt="CI" /></a>
+<a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/NetWright/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
 <img src="https://img.shields.io/badge/tests-565%20passed-8FBCBB?style=for-the-badge" alt="565 tests" />
@@ -34,7 +34,7 @@
 
 ## ⬇️ 下载
 
-**⬇️ 下载：** [Releases](https://github.com/Yata-Datacom/NetWright/releases) —— 单文件 Windows exe，免安装、免 Python。
+**⬇️ 下载：** [Releases](https://github.com/Yata-Datacom/Jalur/releases) —— 单文件 Windows exe，免安装、免 Python。
 
 **v4.5.0** · [CHANGELOG](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.zh-CN.md) · [开发与测试](#开发)
 
@@ -55,7 +55,7 @@
 
 ### 方式一：下载 exe（推荐，免 Python）
 
-1. 到 [Releases](https://github.com/Yata-Datacom/NetWright/releases) 下载 `Jalur.exe`
+1. 到 [Releases](https://github.com/Yata-Datacom/Jalur/releases) 下载 `Jalur.exe`
 2. 放到一个独立目录双击运行（数据文件会生成在同目录）
 3. 第一次打开：点右上角 **「? 引导」** → **「载入演示数据」**，30 秒就能看到完整界面
 

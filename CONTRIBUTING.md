@@ -5,7 +5,7 @@
 ## 开发环境
 
 ```bash
-git clone https://github.com/Yata-Datacom/NetWright.git
+git clone https://github.com/Yata-Datacom/Jalur.git
 cd Jalur
 python -m venv .venv
 .venv/Scripts/pip install -e ".[dev]"     # Windows；Linux/macOS 用 .venv/bin/pip

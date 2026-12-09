@@ -9,7 +9,7 @@
 
 ## 报告漏洞
 
-请通过 [Security Advisories](https://github.com/Yata-Datacom/NetWright/security/advisories/new)
+请通过 [Security Advisories](https://github.com/Yata-Datacom/Jalur/security/advisories/new)
 私下报告，**不要在公开 Issue 中披露细节**。收到报告后 72 小时内初步响应。
 
 ## 安全设计说明

@@ -77,4 +77,4 @@ jobs:
             See `SHA256SUMS.txt` — Windows: `Get-FileHash .\Jalur.exe -Algorithm SHA256`.
             见 `SHA256SUMS.txt`（Windows：`Get-FileHash .\Jalur.exe -Algorithm SHA256`）。
 
-            Full changelog / 完整变更: [CHANGELOG.md](https://github.com/Yata-Datacom/NetWright/blob/main/CHANGELOG.md)。
+            Full changelog / 完整变更: [CHANGELOG.md](https://github.com/Yata-Datacom/Jalur/blob/main/CHANGELOG.md)。
