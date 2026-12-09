@@ -33,11 +33,11 @@ def _graph(spines=SPINES, leaves=LEAVES, vendor="huawei"):
     g = NetworkGraph()
     for s in spines:
         g.add_node(s, vendor=vendor, managed=True)
-    for l in leaves:
-        g.add_node(l, vendor=vendor, managed=True)
+    for leaf in leaves:
+        g.add_node(leaf, vendor=vendor, managed=True)
     for s in spines:
-        for l in leaves:
-            g.add_edge(s, l, "GE0/0/1", "GE0/0/1")
+        for leaf in leaves:
+            g.add_edge(s, leaf, "GE0/0/1", "GE0/0/1")
     return g
 
 

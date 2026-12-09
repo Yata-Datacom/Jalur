@@ -109,8 +109,8 @@ class CloudPage(Page):
         self.mb_kind["menu"] = self.kind_menu
         for key, label in KINDS:
             self.kind_menu.add_command(label=label,
-                                        command=lambda k=key, l=label:
-                                        self._set_kind(k, l))
+                                        command=lambda k=key, lab=label:
+                                        self._set_kind(k, lab))
         self.mb_kind.pack(side=tk.LEFT, ipady=2, padx=(0, 8))
 
         self._field(form_card.body, "端点名", self.var_name, "必填，唯一")

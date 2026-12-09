@@ -109,7 +109,6 @@ def _shot(app, out: str, target=None) -> bool:
 
 
 def main(argv: list) -> int:
-    args = [a for a in argv[1:] if not a.startswith("--")]
     flags = {a for a in argv[1:] if a.startswith("--")}
     out_dir = os.path.join(ROOT, "docs", "screenshots")
     page_filter = None
