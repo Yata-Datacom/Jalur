@@ -18,9 +18,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.secrets import unprotect  # noqa: E402
-from netwright.sdn.cloud import CloudEndpoint, CloudRegistry  # noqa: E402
-from netwright.sdn.cloud.registry import FILENAME, protect_secret  # noqa: E402
+from jalur.lib.secrets import unprotect  # noqa: E402
+from jalur.sdn.cloud import CloudEndpoint, CloudRegistry  # noqa: E402
+from jalur.sdn.cloud.registry import FILENAME, protect_secret  # noqa: E402
 
 
 def _endpoint(**kw):
@@ -115,14 +115,14 @@ def test_public_dict_hides_secret():
 
 def test_controller_state_file_has_no_cloud_secret(tmp_path):
     """云侧凭据不能混进控制器状态文件。"""
-    from netwright.sdn.store import ControllerStore
-    from netwright.lib.inventory import Inventory
+    from jalur.sdn.store import ControllerStore
+    from jalur.lib.inventory import Inventory
 
     store = ControllerStore(Inventory())
     store.cloud.upsert(_endpoint(secret="dpapi:abc"))
     assert store.save(str(tmp_path)) is True
 
-    with open(os.path.join(str(tmp_path), "netwright_controller.json"),
+    with open(os.path.join(str(tmp_path), "jalur_controller.json"),
               encoding="utf-8") as f:
         raw = f.read()
     assert "dpapi:abc" not in raw

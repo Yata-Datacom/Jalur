@@ -8,13 +8,20 @@ dist/
 *.egg-info/
 
 # 运行时数据（含 DPAPI 加密凭据，严禁入库）
+jalur_devices.json
+jalur_settings.json
+jalur_settings.json.*.bak
+jalur_audit.log
+jalur_history_*.jsonl
+jalur_snapshot_*.json
+jalur_controller.json
+jalur_cloud.json
+# 更名之前的旧文件名（老用户机器上还留着，仍然忽略，别误提交）
+netwright_history_*.jsonl
 netwright_devices.json
 netwright_settings.json
-netwright_settings.json.*.bak
-netwright_audit.log
-netwright_history_*.jsonl
-netwright_snapshot_*.json
 netwright_controller.json
+netwright_cloud.json
 netforge_devices.json
 netforge_settings.json
 netforge_audit.log

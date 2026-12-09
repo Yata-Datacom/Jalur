@@ -20,10 +20,10 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.sdn.cloud import (CloudEndpoint, CloudError, HttpResponse,  # noqa: E402
+from jalur.sdn.cloud import (CloudEndpoint, CloudError, HttpResponse,  # noqa: E402
                                  build_adapter)
-from netwright.sdn.cloud.k8s import K8sAdapter  # noqa: E402
-from netwright.sdn.cloud.openstack import OpenStackAdapter  # noqa: E402
+from jalur.sdn.cloud.k8s import K8sAdapter  # noqa: E402
+from jalur.sdn.cloud.openstack import OpenStackAdapter  # noqa: E402
 
 
 class FakeTransport:
@@ -224,7 +224,7 @@ def test_adapters_expose_no_write_entry():
 def test_http_transport_maps_http_error_to_cloud_error(monkeypatch):
     """真实传输层：HTTP 401/500 要变成带状态码的 CloudError。"""
     import urllib.error
-    from netwright.sdn.cloud.base import HttpTransport
+    from jalur.sdn.cloud.base import HttpTransport
 
     def fake_urlopen(req, timeout=None, context=None):
         raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, None)

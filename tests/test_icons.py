@@ -17,9 +17,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.icons import ICON_SIZE, ICON_KEYS, draw_icon, has_icon  # noqa: E402
-from netwright.pages import NAV_GROUPS, PAGE_REGISTRY  # noqa: E402
-from netwright.theme import theme  # noqa: E402
+from jalur.icons import ICON_SIZE, ICON_KEYS, draw_icon, has_icon  # noqa: E402
+from jalur.pages import NAV_GROUPS, PAGE_REGISTRY  # noqa: E402
+from jalur.theme import theme  # noqa: E402
 
 
 class _Recorder:

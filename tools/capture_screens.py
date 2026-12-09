@@ -3,7 +3,7 @@
 为什么要重写这个工具：旧版用 `ImageGrab` 抓**整屏**，于是
   * 别的窗口一挡，截到的就是桌面 / 别的程序（甚至把无关的私人窗口拍进仓库）；
   * 必须有已解锁的交互式桌面，远程会话或锁屏就废；
-  * 还要往仓库的 `netwright_settings.json` 里写 `last_page` 来控制落地页。
+  * 还要往仓库的 `jalur_settings.json` 里写 `last_page` 来控制落地页。
 
 新版走 `PrintWindow`（见 tools/capture_shot.py）：直接问窗口要自己的位图，
 不看屏幕——黑屏、无桌面、窗口被遮挡都能抓到正确的窗口像素。
@@ -32,7 +32,7 @@ for _p in (SRC, os.path.join(ROOT, "tools")):
         sys.path.insert(0, _p)
 
 from capture_shot import grab_hwnd  # noqa: E402
-from netwright.pages import PAGE_REGISTRY  # noqa: E402
+from jalur.pages import PAGE_REGISTRY  # noqa: E402
 
 MODES = ("dark", "light")
 
@@ -42,7 +42,7 @@ def seed_demo(app) -> None:
 
     没有角色标注，租户页的 fabric 卡片只会显示"未标注"——截图就白拍了。
     """
-    from netwright import demo as demo_mod
+    from jalur import demo as demo_mod
     demo_mod.seed(app.inventory)
     app.inventory.save()
     app.controller_store.sync_inventory()
@@ -79,8 +79,8 @@ def seed_cloud_demo(app) -> None:
 
     页面会随 show() 重建，所以这个函数要在每次切到云侧页之后再调一次。
     """
-    from netwright.sdn.cloud import CloudEndpoint, CloudNetwork
-    from netwright.sdn.cloud.registry import protect_secret
+    from jalur.sdn.cloud import CloudEndpoint, CloudNetwork
+    from jalur.sdn.cloud.registry import protect_secret
     token, _downgrade = protect_secret("demo-token")
     app.controller_store.cloud.upsert(CloudEndpoint(
         name="k8s-prod", kind="k8s", url="https://k8s.demo.internal",
@@ -126,16 +126,16 @@ def main(argv: list) -> int:
         print("没有匹配的页面：%s" % page_filter)
         return 1
 
-    import netwright.lib.inventory as inv_mod
-    import netwright.lib.controller.deploy as deploy_mod
-    import netwright.app as app_mod
+    import jalur.lib.inventory as inv_mod
+    import jalur.lib.controller.deploy as deploy_mod
+    import jalur.app as app_mod
 
-    tmp = tempfile.mkdtemp(prefix="netwright_screens_")
+    tmp = tempfile.mkdtemp(prefix="jalur_screens_")
     inv_mod._base_dir = lambda: tmp
     deploy_mod._base_dir = lambda: tmp
     app_mod.BASE_DIR = tmp
 
-    app = app_mod.NetWrightApp()
+    app = app_mod.JalurApp()
     ok, failed = [], []
     try:
         app.geometry("1280x820")

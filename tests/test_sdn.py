@@ -13,11 +13,11 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.inventory import Device, Inventory, LedgerLink
-from netwright.sdn import (Capability, ControllerStore, EventBus, NetworkGraph,
+from jalur.lib.inventory import Device, Inventory, LedgerLink
+from jalur.sdn import (Capability, ControllerStore, EventBus, NetworkGraph,
                            PolicyCompiler, default_registry, normalize_interface)
-from netwright.sdn import nbapi
-from netwright.sdn.southbound import UnsupportedOperation
+from jalur.sdn import nbapi
+from jalur.sdn.southbound import UnsupportedOperation
 
 
 # ── 事件总线 ────────────────────────────────────────────────────────
@@ -215,7 +215,7 @@ def test_store_compile_and_snapshot():
 
 
 def test_store_apply_topology_merges_lldp():
-    from netwright.lib.controller.topology import Link, Topology
+    from jalur.lib.controller.topology import Link, Topology
 
     store = ControllerStore(_inventory())
     topo = Topology()

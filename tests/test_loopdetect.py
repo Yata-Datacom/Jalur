@@ -10,8 +10,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib import history, loopdetect  # noqa: E402
-from netwright.lib.loopdetect import MacRecord  # noqa: E402
+from jalur.lib import history, loopdetect  # noqa: E402
+from jalur.lib.loopdetect import MacRecord  # noqa: E402
 
 HUAWEI_MAC = """
 -------------------------------------------------------------------------------

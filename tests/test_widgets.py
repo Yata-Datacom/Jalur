@@ -26,7 +26,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-import netwright.widgets as widgets  # noqa: E402
+import jalur.widgets as widgets  # noqa: E402
 
 if not hasattr(widgets, "DataTable"):
     pytest.skip("R1 尚未实现 widgets.DataTable（TDD 骨架，实现后自动生效）",

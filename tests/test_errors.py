@@ -12,10 +12,10 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.errors import friendly_error, friendly_text
-from netwright.sdn.lifecycle import LifecycleError
-from netwright.sdn.southbound import UnsupportedOperation
-from netwright.sdn.southbound.restconf import RestconfError
+from jalur.lib.errors import friendly_error, friendly_text
+from jalur.sdn.lifecycle import LifecycleError
+from jalur.sdn.southbound import UnsupportedOperation
+from jalur.sdn.southbound.restconf import RestconfError
 
 
 def test_paramiko_auth_error_is_translated():

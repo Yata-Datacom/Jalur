@@ -9,7 +9,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.pages.topology import _in_view
+from jalur.pages.topology import _in_view
 
 
 def test_center_is_visible():

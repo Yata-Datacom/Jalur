@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/logo.png" width="96" alt="NetWright" />
+<img src="assets/logo.png" width="96" alt="Jalur" />
 
-# NetWright
+# Jalur
 
 **A single-file, zero-install workbench for frontline network engineers — and a lightweight SDN controller console that actually runs**<br/>
 Device inventory · topology discovery · intent → policy · batch inspection · config generation · daily tools, all in one program
@@ -14,17 +14,21 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 <a href="https://github.com/Yata-Datacom/NetWright/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/NetWright/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-504%20passed-8FBCBB?style=for-the-badge" alt="504 tests" />
+<img src="https://img.shields.io/badge/tests-565%20passed-8FBCBB?style=for-the-badge" alt="565 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
 
+> **Renamed to Jalur (v4.8.0).** The project was *NetWright* before (and *NetForge* before that).
+> The Python package is now `jalur`, the executable is `Jalur.exe`, and the data files are `jalur_*.json` —
+> **old files are still read automatically**, so your settings, device ledger and controller state carry over.
+
 > A network engineer's day is sliced across seven or eight tools: Excel for the asset ledger, SecureCRT for CLI,
 > Notepad for templates, a browser for subnet math, scripts for inspection…
-> **NetWright folds all of it into one window**, organised the way a controller is organised — one exe, double-click, no Python required.
+> **Jalur folds all of it into one window**, organised the way a controller is organised — one exe, double-click, no Python required.
 
 <p align="center">
-  <img src="docs/screenshots/topology-light.png" width="920" alt="NetWright topology workspace" />
+  <img src="docs/screenshots/topology-light.png" width="920" alt="Jalur topology workspace" />
 </p>
 
 ---
@@ -39,7 +43,7 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 
 ## 🎯 What it solves
 
-| You want to… | NetWright gives you |
+| You want to… | Jalur gives you |
 |---|---|
 | see what the network actually looks like | **Topology** — LLDP-measured links (solid) + ledger links (dashed), so you can see who connects to whom at a glance |
 | change configuration in bulk | **Intent & Policy** — declare "I want VLAN 10/20", the controller translates it into per-vendor commands; Dry-Run first, deploy after |
@@ -52,7 +56,7 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 
 ### Option 1 — download the exe (recommended, no Python)
 
-1. Grab `NetWright.exe` from [Releases](https://github.com/Yata-Datacom/NetWright/releases)
+1. Grab `Jalur.exe` from [Releases](https://github.com/Yata-Datacom/NetWright/releases)
 2. Put it in its own folder and double-click (data files are created next to the exe)
 3. First launch: click **"? Guide"** (top right) → **"Load demo data"** — the full UI is populated in 30 seconds
 
@@ -66,7 +70,7 @@ python main.py            # Python 3.10+
 ### Option 3 — install as a command
 
 ```bash
-pip install -e .          # then start with: netwright
+pip install -e .          # then start with: jalur
 ```
 
 ---
@@ -85,15 +89,15 @@ pip install -e .          # then start with: netwright
 > Shortcuts: `Ctrl+H` guide, `Ctrl+1…9` switch workspace, `Esc` close dialogs.
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-dark.png" width="920" alt="NetWright dashboard (dark)" />
+  <img src="docs/screenshots/dashboard-dark.png" width="920" alt="Jalur dashboard (dark)" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/tenants-dark.png" width="920" alt="NetWright tenants & isolation domains (dark)" />
+  <img src="docs/screenshots/tenants-dark.png" width="920" alt="Jalur tenants & isolation domains (dark)" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/cloud-dark.png" width="920" alt="NetWright cloud on-ramp & overlap check (dark)" />
+  <img src="docs/screenshots/cloud-dark.png" width="920" alt="Jalur cloud on-ramp & overlap check (dark)" />
 </p>
 
 ---
@@ -120,7 +124,7 @@ pip install -e .          # then start with: netwright
 
 ---
 
-## 🧠 Controller kernel (`netwright.sdn`)
+## 🧠 Controller kernel (`jalur.sdn`)
 
 ```
             ┌─────────── Northbound ───────┐
@@ -193,10 +197,10 @@ layering and trade-offs: [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 | File | Contents | Security posture |
 |---|---|---|
-| `netwright_devices.json` | device inventory | passwords are **DPAPI-encrypted** (current Windows user only) |
-| `netwright_settings.json` | theme / ports / preferences | no secrets |
-| `netwright_audit.log` | deploy audit trail | parameters containing `password` are never logged |
-| `netwright_controller.json` | topology and policy snapshots | device names / ports / links only |
+| `jalur_devices.json` | device inventory | passwords are **DPAPI-encrypted** (current Windows user only) |
+| `jalur_settings.json` | theme / ports / preferences | no secrets |
+| `jalur_audit.log` | deploy audit trail | parameters containing `password` are never logged |
+| `jalur_controller.json` | topology and policy snapshots | device names / ports / links only |
 | CSV export | ledger | **never includes passwords** (use the inventory file to back up credentials) |
 | `backups/<device>/*.cfg` | config snapshots (for diffs) | **contains real configs, possibly confidential**: mind directory permissions, never commit |
 
@@ -209,9 +213,9 @@ layering and trade-offs: [ARCHITECTURE](docs/ARCHITECTURE.md).
 ## 📁 Project layout
 
 ```
-NetWright/
+Jalur/
 ├─ main.py                      # thin launcher
-├─ src/netwright/
+├─ src/jalur/
 │  ├─ app.py                    # shell: top bar / grouped rail / theme / auto-refresh
 │  ├─ theme.py                  # design tokens (incl. dark-chrome chrome*)
 │  ├─ widgets.py                # widget kit: PageHeader / SectionCard / StatTile / Tag …
@@ -244,8 +248,8 @@ Two artefacts — pick by use case:
 
 | Artefact | Command | Size | Double-click → window | Use |
 |---|---|---|---|---|
-| onefile | `pyinstaller NetWright.spec --noconfirm` | 19.3 MB | 2.4–2.9 s | handing to someone else |
-| onedir | `pyinstaller NetWright-onedir.spec --noconfirm` | 45.7 MB / 1107 files | **0.6 s** | your own daily driver |
+| onefile | `pyinstaller Jalur.spec --noconfirm` | 19.3 MB | 2.4–2.9 s | handing to someone else |
+| onedir | `pyinstaller Jalur-onedir.spec --noconfirm` | 45.7 MB / 1107 files | **0.6 s** | your own daily driver |
 
 Build both at once (output in `dist/`):
 

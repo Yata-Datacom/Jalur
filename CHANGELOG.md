@@ -3,6 +3,34 @@
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/) 与
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式。
 
+## [4.8.0] - 2026-12-09
+
+### Changed
+- **项目改名：NetWright → Jalur**（马来语"路径 / 航道"，正好对应路由与通道）。
+  这是第三次改名（NetForge → NetWright → Jalur），接口与数据都不打折：
+  - Python 包：`src/netwright/` → `src/jalur/`，所有 import 同步改名；
+  - 可执行文件：`NetWright.exe` → `Jalur.exe`（打包脚本同步改为 `Jalur.spec` / `Jalur-onedir.spec`）；
+  - 命令行入口：`netwright` → `jalur`（`[project.scripts]`）；
+  - 数据文件：`netwright_settings.json` / `_devices` / `_controller` / `_cloud`
+    → `jalur_*.json`；
+  - 界面与文档里的产品名统一为 Jalur（窗口标题、侧栏品牌、关于页、README、用户指南）。
+- **旧数据文件照读不误**：新名字的文件不存在时，自动回退去读 `netwright_*`
+  （更早的 `netforge_*` 仍然认），老用户升级后设置、设备台账、控制器状态、云侧端点都还在。
+  旧文件不会被删除，也不需要手动改名。
+- **REST 路径不变**：`/api/v2/*` 与 `/api/v4/*` 一字未改，已有脚本不受影响。
+- GitHub 仓库地址保持原样（`Yata-Datacom/NetWright`）——仓库还没改名，
+  先把链接改过去只会变成死链。
+
+### Fixed
+- 改名后 `tests/conftest.py` 等测试夹具仍指向旧模块路径导致 import 失败的问题，
+  随包改名一并同步。
+
+### Tests
+- 全量 **565 passed, 2 skipped**（无 warnings summary），改名后一次全绿
+  （新增 6 项专门盯旧文件名兼容读取）——
+  说明批量替换没有漏掉任何一处引用。
+- `ruff check` 本机仍装不上（PyPI 下载受阻），按 E4/E7/E9/F 人工核对——**本次未本地运行 ruff**。
+
 ## [4.7.0] - 2026-12-09
 
 ### Added

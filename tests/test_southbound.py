@@ -21,14 +21,14 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.inventory import Device
-from netwright.sdn.events import EventBus
-from netwright.sdn.sources import (SnmpTrapListener, SyslogListener,
+from jalur.lib.inventory import Device
+from jalur.sdn.events import EventBus
+from jalur.sdn.sources import (SnmpTrapListener, SyslogListener,
                                    classify_syslog, classify_trap,
                                    parse_snmp_trap, parse_syslog)
-from netwright.sdn.southbound import UnsupportedOperation
-from netwright.sdn.southbound.netconf import NetconfAdapter
-from netwright.sdn.southbound.restconf import RestconfAdapter, RestconfError
+from jalur.sdn.southbound import UnsupportedOperation
+from jalur.sdn.southbound.netconf import NetconfAdapter
+from jalur.sdn.southbound.restconf import RestconfAdapter, RestconfError
 
 
 # ══════════════════════════════════════════════════════════════════

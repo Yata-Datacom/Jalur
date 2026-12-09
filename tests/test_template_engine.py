@@ -13,7 +13,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib import generator as gen
+from jalur.lib import generator as gen
 
 
 # ── {{#if}} ─────────────────────────────────────────────────────────

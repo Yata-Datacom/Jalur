@@ -10,10 +10,10 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.sdn.model import NetworkGraph
-from netwright.sdn.pathtrace import describe_path, shortest_path
-from netwright.sdn.schedule import IntervalJob, drift_scan
-from netwright.sdn.tasks import TaskManager
+from jalur.sdn.model import NetworkGraph
+from jalur.sdn.pathtrace import describe_path, shortest_path
+from jalur.sdn.schedule import IntervalJob, drift_scan
+from jalur.sdn.tasks import TaskManager
 
 
 # ── F 路径追踪 ──

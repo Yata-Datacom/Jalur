@@ -11,11 +11,11 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.controller import deploy as deploy_mod
-from netwright.lib.inventory import Device, Inventory
-from netwright.sdn import ControllerStore
-from netwright.sdn.backup import ConfigBackup
-from netwright.sdn.southbound import CommandOutput
+from jalur.lib.controller import deploy as deploy_mod
+from jalur.lib.inventory import Device, Inventory
+from jalur.sdn import ControllerStore
+from jalur.sdn.backup import ConfigBackup
+from jalur.sdn.southbound import CommandOutput
 
 SNAPSHOT = "sysname SW-1\nvlan 10\nvlan 20\n!\n# 注释行\n"
 CURRENT = "sysname SW-1\nvlan 99\n"

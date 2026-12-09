@@ -1,4 +1,4 @@
-# NetWright 更新说明（v3.29 → v3.36）
+# Jalur 更新说明（v3.29 → v3.36）
 
 > 给同事/客户看的版本摘要。详细逐条记录见 [CHANGELOG.md](../CHANGELOG.md)。
 
@@ -56,7 +56,7 @@
 
 - **M3 落地**：侧栏新增「云网融合 → 云侧接入」——配置云侧端点（K8s / OpenStack），
   **只读**拉取云侧网段，再和网侧租户的地址池逐一比对，重叠的行标红。
-- **凭据不外泄**：token / 密码用 Windows DPAPI 加密后单独存 `netwright_cloud.json`，
+- **凭据不外泄**：token / 密码用 Windows DPAPI 加密后单独存 `jalur_cloud.json`，
   不进控制器状态文件，界面也不回显。
 - **云侧只读**：没有往云里写的入口，也没有从云侧下发配置的路径。
 - **REST**：`GET/POST /api/v2/cloud/endpoints`、`POST /api/v2/cloud/remove`、
@@ -69,7 +69,7 @@
 - **M1/M2 有了图形入口**：侧栏新增「云网融合 → 租户与隔离域」——隔离域清单、登记（先预演后登记）、
   fabric 角色识别、跨设备编排预演。只读不写：预演不碰注册表、不写盘、不连设备。
 - **测试不再污染仓库**：模块级 app 夹具此前会读写开发者自己的数据文件，现已隔离到临时目录。
-- 升级：无需操作；租户与控制器状态仍存在 `netwright_controller.json`，数据位置不变。
+- 升级：无需操作；租户与控制器状态仍存在 `jalur_controller.json`，数据位置不变。
 
 ## 已知限制
 

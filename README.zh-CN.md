@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/logo.png" width="96" alt="NetWright" />
+<img src="assets/logo.png" width="96" alt="Jalur" />
 
-# NetWright · 网络工匠
+# Jalur · 网络工匠
 
 **一个单文件、免安装、面向一线的网络工程师工作台 —— 也是一台能跑起来的轻量 SDN 控制器控制台**<br/>
 设备清单 · 拓扑发现 · 意图→策略 · 批量巡检 · 配置生成 · 日常工具，全在同一个程序里
@@ -14,16 +14,20 @@
 <a href="https://github.com/Yata-Datacom/NetWright/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/NetWright/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-504%20passed-8FBCBB?style=for-the-badge" alt="504 tests" />
+<img src="https://img.shields.io/badge/tests-565%20passed-8FBCBB?style=for-the-badge" alt="565 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
 
+> **v4.8.0 起改名 Jalur**（此前叫 NetWright，更早是 NetForge）。Python 包名变为 `jalur`，
+> 可执行文件为 `Jalur.exe`，数据文件为 `jalur_*.json` —— **旧文件仍会被自动读取**，
+> 设置、设备台账、控制器状态都不会丢。
+
 > 网络工程师的日常被切成七八个工具：Excel 记台账、SecureCRT 敲命令、记事本存模板、浏览器查子网、脚本跑巡检……
-> **NetWright 把这些收进一个窗口**，并且用控制台的思路组织起来 —— 一个 exe，双击就跑，不用装 Python。
+> **Jalur 把这些收进一个窗口**，并且用控制台的思路组织起来 —— 一个 exe，双击就跑，不用装 Python。
 
 <p align="center">
-  <img src="docs/screenshots/topology-light.png" width="920" alt="NetWright 拓扑工作区" />
+  <img src="docs/screenshots/topology-light.png" width="920" alt="Jalur 拓扑工作区" />
 </p>
 
 ---
@@ -38,7 +42,7 @@
 
 ## 🎯 它解决什么问题
 
-| 你想要的 | NetWright 给的 |
+| 你想要的 | Jalur 给的 |
 |---|---|
 | 想知道网络长什么样 | **拓扑** —— LLDP 实测（实线）+ 台账（虚线），一眼看出谁连谁 |
 | 想批量改配置 | **意图与策略** —— 声明"我要 VLAN 10/20"，控制器翻译成各厂商命令，先 Dry-Run 再下发 |
@@ -51,7 +55,7 @@
 
 ### 方式一：下载 exe（推荐，免 Python）
 
-1. 到 [Releases](https://github.com/Yata-Datacom/NetWright/releases) 下载 `NetWright.exe`
+1. 到 [Releases](https://github.com/Yata-Datacom/NetWright/releases) 下载 `Jalur.exe`
 2. 放到一个独立目录双击运行（数据文件会生成在同目录）
 3. 第一次打开：点右上角 **「? 引导」** → **「载入演示数据」**，30 秒就能看到完整界面
 
@@ -65,7 +69,7 @@ python main.py            # Python 3.10+
 ### 方式三：装成命令
 
 ```bash
-pip install -e .          # 之后直接用 netwright 启动
+pip install -e .          # 之后直接用 jalur 启动
 ```
 
 ---
@@ -84,15 +88,15 @@ pip install -e .          # 之后直接用 netwright 启动
 > 快捷键：`Ctrl+H` 引导、`Ctrl+1…9` 切换工作区、`Esc` 关弹窗。
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-dark.png" width="920" alt="NetWright 概览（深色）" />
+  <img src="docs/screenshots/dashboard-dark.png" width="920" alt="Jalur 概览（深色）" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/tenants-dark.png" width="920" alt="NetWright 租户与隔离域（深色）" />
+  <img src="docs/screenshots/tenants-dark.png" width="920" alt="Jalur 租户与隔离域（深色）" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/cloud-dark.png" width="920" alt="NetWright 云侧接入与重叠比对（深色）" />
+  <img src="docs/screenshots/cloud-dark.png" width="920" alt="Jalur 云侧接入与重叠比对（深色）" />
 </p>
 
 ---
@@ -119,7 +123,7 @@ pip install -e .          # 之后直接用 netwright 启动
 
 ---
 
-## 🧠 控制器内核（`netwright.sdn`）
+## 🧠 控制器内核（`jalur.sdn`）
 
 ```
             ┌──────────── 北向 ────────────┐
@@ -191,10 +195,10 @@ curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8899/api/v2/inte
 
 | 文件 | 内容 | 安全策略 |
 |---|---|---|
-| `netwright_devices.json` | 设备清单 | 密码 **DPAPI 加密**（仅本机当前用户可解） |
-| `netwright_settings.json` | 主题/端口等偏好 | 无敏感信息 |
-| `netwright_audit.log` | 下发审计 | 含 password 的参数不入日志 |
-| `netwright_controller.json` | 拓扑与策略快照 | 只有设备名/端口/链路 |
+| `jalur_devices.json` | 设备清单 | 密码 **DPAPI 加密**（仅本机当前用户可解） |
+| `jalur_settings.json` | 主题/端口等偏好 | 无敏感信息 |
+| `jalur_audit.log` | 下发审计 | 含 password 的参数不入日志 |
+| `jalur_controller.json` | 拓扑与策略快照 | 只有设备名/端口/链路 |
 | CSV 导出 | 台账 | **默认不含密码**（需要备份凭据请用清单文件） |
 | `backups/<设备>/*.cfg` | 配置快照（diff 用） | **含配置，可能有机密**：注意目录权限，勿提交 |
 
@@ -207,9 +211,9 @@ curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8899/api/v2/inte
 ## 📁 项目结构
 
 ```
-NetWright/
+Jalur/
 ├─ main.py                      # 启动入口（薄壳）
-├─ src/netwright/
+├─ src/jalur/
 │  ├─ app.py                    # 外壳：顶栏 / 分组侧栏 / 主题 / 自动刷新
 │  ├─ theme.py                  # 设计令牌（含深色外壳 chrome*）
 │  ├─ widgets.py                # 组件库：PageHeader / SectionCard / StatTile / Tag …
@@ -242,8 +246,8 @@ python tools/make_icon.py                 # 重新生成图标
 
 | 产物 | 命令 | 体积 | 双击→窗口 | 适用 |
 |---|---|---|---|---|
-| 单文件 | `pyinstaller NetWright.spec --noconfirm` | 19.3 MB | 2.4–2.9 s | 发给别人 |
-| 目录版 | `pyinstaller NetWright-onedir.spec --noconfirm` | 45.7 MB / 1107 文件 | **0.6 s** | 自己日常用 |
+| 单文件 | `pyinstaller Jalur.spec --noconfirm` | 19.3 MB | 2.4–2.9 s | 发给别人 |
+| 目录版 | `pyinstaller Jalur-onedir.spec --noconfirm` | 45.7 MB / 1107 文件 | **0.6 s** | 自己日常用 |
 
 一键出两份（产物在 `dist/`）：
 

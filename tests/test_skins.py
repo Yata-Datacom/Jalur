@@ -16,8 +16,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.settings import DEFAULTS  # noqa: E402
-from netwright.theme import (  # noqa: E402
+from jalur.lib.settings import DEFAULTS  # noqa: E402
+from jalur.theme import (  # noqa: E402
     DEFAULT_SKIN, PRIMARY_HUES, SKINS, on_color, theme,
 )
 

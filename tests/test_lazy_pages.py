@@ -1,7 +1,7 @@
 """R11 的 TDD 骨架：页面惰性构建。
 
 **实现前整文件 skip**（基线保持 227 passed / 1 skipped）；实现
-`NetWrightApp._ensure_page` 与 `LazyPages` 后自动生效，必须全过。
+`JalurApp._ensure_page` 与 `LazyPages` 后自动生效，必须全过。
 
 契约见 docs/DEV_SPEC_3.19.md 的 R11：
 - 新建 app 只构建当前页（<= 2 个）
@@ -21,10 +21,10 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.app import NetWrightApp
-from netwright.pages import PAGE_REGISTRY
+from jalur.app import JalurApp
+from jalur.pages import PAGE_REGISTRY
 
-if not hasattr(NetWrightApp, "_ensure_page"):
+if not hasattr(JalurApp, "_ensure_page"):
     pytest.skip("R11 尚未实现 _ensure_page / LazyPages（TDD 骨架，实现后自动生效）",
                 allow_module_level=True)
 
@@ -32,7 +32,7 @@ if not hasattr(NetWrightApp, "_ensure_page"):
 @pytest.fixture()
 def app2():
     try:
-        instance = NetWrightApp()
+        instance = JalurApp()
     except Exception as exc:      # noqa: BLE001  Tk 不可用时跳过
         pytest.skip(f"GUI 不可用：{exc}")
     instance.withdraw()

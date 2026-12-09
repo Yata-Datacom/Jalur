@@ -13,12 +13,12 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.inventory import Device, Inventory
-from netwright.sdn import ControllerStore, nbapi
-from netwright.sdn.auth import TokenAuth
-from netwright.sdn.lifecycle import LifecycleError
-from netwright.sdn.southbound import CommandOutput
-from netwright.sdn.reverse import reverse_commands
+from jalur.lib.inventory import Device, Inventory
+from jalur.sdn import ControllerStore, nbapi
+from jalur.sdn.auth import TokenAuth
+from jalur.sdn.lifecycle import LifecycleError
+from jalur.sdn.southbound import CommandOutput
+from jalur.sdn.reverse import reverse_commands
 
 
 class FakeAdapter:

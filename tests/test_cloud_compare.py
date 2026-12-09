@@ -18,8 +18,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.sdn.cloud import CloudNetwork, compare_overlaps  # noqa: E402
-from netwright.sdn.tenant import Tenant  # noqa: E402
+from jalur.sdn.cloud import CloudNetwork, compare_overlaps  # noqa: E402
+from jalur.sdn.tenant import Tenant  # noqa: E402
 
 
 def _tenant(name, pools):

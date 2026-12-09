@@ -24,8 +24,8 @@ except ImportError:
     print("需要 Pillow：pip install pillow（dev extra 里就有）")
     raise SystemExit(1)
 
-from netwright.icons import ICON_KEYS, ICON_SIZE, STROKE, draw_icon  # noqa: E402
-from netwright.theme import theme  # noqa: E402
+from jalur.icons import ICON_KEYS, ICON_SIZE, STROKE, draw_icon  # noqa: E402
+from jalur.theme import theme  # noqa: E402
 
 
 class Recorder:

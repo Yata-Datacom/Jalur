@@ -1,9 +1,9 @@
-# NetWright User Guide
+# Jalur User Guide
 
 <sub>[**English**](USER_GUIDE.md) · [**简体中文**](USER_GUIDE.zh-CN.md)</sub>
 
 
-> NetWright is a **standalone network engineer workbench**: Device inventory → asset discovery → intent deployment →
+> Jalur is a **standalone network engineer workbench**: Device inventory → asset discovery → intent deployment →
 > batch inspection → config generation → everyday tools, all in one program. Runs as a single-file Windows exe with no installation.
 
 ---
@@ -88,7 +88,7 @@ and you will have exercised every core feature.
 
 ### Demo 1 · Import a ledger → auto-generate topology (2 minutes)
 
-1. Start NetWright → "Device inventory" page → click "Import CSV…"
+1. Start Jalur → "Device inventory" page → click "Import CSV…"
 2. Select `docs/demo_ledger.csv` from the repository
 3. Watch: 5 devices are imported and **no alert pops up at all**
 4. "Controller" page → "Topology" tab → click "Auto-discover topology from device inventory" —
@@ -106,7 +106,7 @@ and you will have exercised every core feature.
 4. Watch the preview pane: the same intent is translated into three sets of commands, **Huawei VRP / H3C Comware / Cisco IOS**
 5. Click **② Confirm deploy** (after the confirmation dialog it performs a real SSH deployment; in the demo environment the connection fails and it reports failure —
    which is exactly what proves the flow is correct: the commands were generated, the devices are simply unreachable)
-6. "Refresh audit" — every deployed command is recorded in `netwright_audit.log` (no passwords)
+6. "Refresh audit" — every deployed command is recorded in `jalur_audit.log` (no passwords)
 
 ### Demo 3 · Batch inspection + trend chart (2 minutes)
 
@@ -151,7 +151,7 @@ and you will have exercised every core feature.
 
 ### Option one: exe (recommended)
 
-Download `NetWright.exe` from Releases and double-click to run (no Python needed).
+Download `Jalur.exe` from Releases and double-click to run (no Python needed).
 It is best to put it in a dedicated directory; data files are created in the same directory.
 
 ### Option two: run from source
@@ -165,8 +165,8 @@ python main.py              # Python 3.10+
 
 ```bash
 pip install pyinstaller pillow
-pyinstaller NetWright.spec --noconfirm
-# output: dist/NetWright.exe
+pyinstaller Jalur.spec --noconfirm
+# output: dist/Jalur.exe
 ```
 
 ---
@@ -176,7 +176,7 @@ pyinstaller NetWright.spec --noconfirm
 Since v3.9 the UI uses a **controller console** layout (aligned with SDN consoles such as OpenDaylight DLUX):
 
 ┌────────────────────────────────────────────────────────────────────────┐
-│ ☰  NetWright SDN │ Current page        Ready  ● Controller online  Time │ 52px dark top bar
+│ ☰  Jalur SDN │ Current page        Ready  ● Controller online  Time │ 52px dark top bar
 ├───────────────────┬──────────────────────────────────────────────────┤
 │ Controller        │ Breadcrumb / title / description         [Actions]│
 │   Overview        │ ┌─────────────────────────┐  ┌─────────────────┐ │
@@ -203,7 +203,7 @@ Since v3.9 the UI uses a **controller console** layout (aligned with SDN console
   username/password/project) and pulls cloud networks — K8s service addresses and
   NetworkPolicies, OpenStack Neutron subnets — then **compares every cloud CIDR against the
   tenant address pools** and highlights the overlaps. Credentials are DPAPI-encrypted into a
-  separate file (`netwright_cloud.json`) and never enter the controller state file.
+  separate file (`jalur_cloud.json`) and never enter the controller state file.
   There is no write path into the cloud, and nothing is pushed from the cloud side
 
 ### 2.1 Topology workspace (the controller's main view)
@@ -221,7 +221,7 @@ Since v3.9 the UI uses a **controller console** layout (aligned with SDN console
 - Southbound channels: each protocol's **capability flags** and dependency readiness (a missing ncclient/os-ken is explicitly marked "missing dependency")
 - Deployment audit: the last 30 real deployment records (excluding passwords)
 
-### 2.3 Controller kernel (netwright.sdn)
+### 2.3 Controller kernel (jalur.sdn)
 
 | Module | Purpose |
 |---|---|
@@ -322,7 +322,7 @@ host,port,vendor,protocol,username,password,hostname,note,local_intf,peer_device
 ### Export CSV
 
 "Export CSV" **excludes passwords by default** — exports often get forwarded into a group chat or pasted into a ticket.
-To back up credentials in full, copy `netwright_devices.json` directly (passwords are DPAPI ciphertext).
+To back up credentials in full, copy `jalur_devices.json` directly (passwords are DPAPI ciphertext).
 
 ### Connection test (step one in troubleshooting)
 
@@ -392,7 +392,7 @@ In the "Loop/drift" tab of Asset discovery, click "🔍 Detect loop/drift": it c
 - **MAC drift**: compared automatically against the previous snapshot — a port change on the same device and a move across devices both raise an alert
 - On the topology canvas, devices involved in a loop get a **red circle with a ⚠ highlight**
 - Clicking an alert row shows the details (the list of devices and ports involved)
-- Snapshots are stored in `netwright_snapshot_mac.json` and updated automatically after each detection round
+- Snapshots are stored in `jalur_snapshot_mac.json` and updated automatically after each detection round
 
 > Tip: detection only collects MAC tables, so it is zero-risk for devices; run one round before and one after a change window to compare.
 
@@ -409,7 +409,7 @@ A minimal single-machine implementation of the OpenDaylight idea: **you declare 
 2. Click **① Dry-Run preview**: the controller translates the intent into concrete commands per device (without connecting to them),
    review them line by line
 3. Click **② Confirm deploy**: after confirming in the dialog it deploys over SSH and shows results device by device;
-   everything is written to `netwright_audit.log` (**passwords never enter the log**)
+   everything is written to `jalur_audit.log` (**passwords never enter the log**)
 
 Vendor support: intents are translated into the corresponding Huawei VRP / Cisco IOS / H3C Comware / VyOS commands;
 devices from unsupported vendors are skipped automatically with a notice.
@@ -535,9 +535,9 @@ The search box filters as you type; double-click a row to copy it to the clipboa
   description of what each skin feels like
 - **Auto-refresh**: the 「Auto 10s」 checkbox in the top bar, on by default; turn it off and refresh manually with `F5`
 - 🖼 The wallpaper feature is retired (from v3.9 the console shell uses a fixed dark sidebar, and wallpapers conflict with the spec)
-- All visual tokens live in `src/netwright/theme.py`; the sidebar icons are drawn on a canvas
-  in `src/netwright/icons.py` (so they never change with the system font). Change one place, it applies globally
-- The selection is persisted in `netwright_settings.json`
+- All visual tokens live in `src/jalur/theme.py`; the sidebar icons are drawn on a canvas
+  in `src/jalur/icons.py` (so they never change with the system font). Change one place, it applies globally
+- The selection is persisted in `jalur_settings.json`
 
 ---
 
@@ -637,16 +637,16 @@ curl -X POST http://127.0.0.1:8899/api/v2/policies/compile -H "Content-Type: app
 
 | File | Contents | Security |
 |---|---|---|
-| `netwright_devices.json` | Device inventory | passwords encrypted with DPAPI |
-| `netwright_settings.json` | Theme/port and other preferences | no sensitive information |
-| `netwright_audit.log` | Intent deploy audit | passwords are never written to the log |
-| `netwright_controller.json` | Controller topology and policy snapshots | no credentials (only device names/ports/links) |
-| `netwright_history_inspection.jsonl` | Inspection trend summaries | no credentials |
-| `netwright_snapshot_mac.json` | MAC table snapshots | no credentials |
+| `jalur_devices.json` | Device inventory | passwords encrypted with DPAPI |
+| `jalur_settings.json` | Theme/port and other preferences | no sensitive information |
+| `jalur_audit.log` | Intent deploy audit | passwords are never written to the log |
+| `jalur_controller.json` | Controller topology and policy snapshots | no credentials (only device names/ports/links) |
+| `jalur_history_inspection.jsonl` | Inspection trend summaries | no credentials |
+| `jalur_snapshot_mac.json` | MAC table snapshots | no credentials |
 | `backups/<device>/*.cfg` | Config snapshots (v3.12) | **contains device configuration and may be confidential**: watch the backup directory permissions |
 | `presets.json` / `profiles.json` | Command presets / connection profiles | plaintext passwords (legacy mechanism) |
 
-- **Exported CSV files contain no passwords by default**; to back up credentials, copy `netwright_devices.json` (DPAPI ciphertext)
+- **Exported CSV files contain no passwords by default**; to back up credentials, copy `jalur_devices.json` (DPAPI ciphertext)
 - Do not commit data files containing real credentials to a public repository
 - SSH inspection / port scanning are only for networks **you manage or are authorised to test**
 

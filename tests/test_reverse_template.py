@@ -11,8 +11,8 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib import generator
-from netwright.lib.reverse_template import find_leaks, reverse_template
+from jalur.lib import generator
+from jalur.lib.reverse_template import find_leaks, reverse_template
 
 SAMPLE = """#
 sysname CORE-SW-01
@@ -77,7 +77,7 @@ def test_render_roundtrip_zero_leftover():
 
 def test_to_policies_accepts_reversed_template(tmp_path):
     """反生成模板与 R13 闭环兼容：to_policies 能直接编译。"""
-    from netwright.lib.inventory import Device, Inventory
+    from jalur.lib.inventory import Device, Inventory
 
     tpl = reverse_template(SAMPLE, "huawei")
     assert tpl["leaks"] == []

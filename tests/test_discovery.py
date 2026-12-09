@@ -12,9 +12,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib import discovery  # noqa: E402
-from netwright.lib.controller import topology  # noqa: E402
-from netwright.lib.inventory import Device, Inventory  # noqa: E402
+from jalur.lib import discovery  # noqa: E402
+from jalur.lib.controller import topology  # noqa: E402
+from jalur.lib.inventory import Device, Inventory  # noqa: E402
 
 
 # ── ARP 解析 ────────────────────────────────────────────────────────
@@ -91,7 +91,7 @@ def test_discover_from_seeds(tmp_path, monkeypatch):
     inv.add(seed)
 
     huawei_out = HUAWEI_BRIEF + "\n" + HUAWEI_ARP
-    from netwright.lib import ssh_client
+    from jalur.lib import ssh_client
 
     def fake_run_commands(dev, cmds, timeout=15.0, port=None):
         return [(c, c, huawei_out, "") for c in cmds]
@@ -144,7 +144,7 @@ def test_ledger_link_persist(tmp_path):
     inv = Inventory(str(tmp_path / "dev.json"))
     inv.devices.append(Device(host="192.0.2.1", hostname="A"))
     inv.links.append(__import__(
-        "netwright.lib.inventory", fromlist=["LedgerLink"]).LedgerLink(
+        "jalur.lib.inventory", fromlist=["LedgerLink"]).LedgerLink(
         "192.0.2.1", "GE0/0/24", "B", "GE0/0/24"))
     inv.save()
     inv2 = Inventory(str(tmp_path / "dev.json"))
@@ -154,7 +154,7 @@ def test_ledger_link_persist(tmp_path):
 
 # ── Telnet 客户端 ──────────────────────────────────────────────────
 def test_strip_iac():
-    from netwright.lib.telnet_client import _strip_iac
+    from jalur.lib.telnet_client import _strip_iac
     raw = b"login:" + bytes([255, 251, 1]) + b" ok " + bytes([255, 250, 24, 0, 255, 240]) + b"end"
     text = _strip_iac(raw).decode()
     assert "login:" in text and "end" in text
@@ -188,8 +188,8 @@ import time  # noqa: E402
 
 
 def test_telnet_run_commands(monkeypatch):
-    from netwright.lib import telnet_client as tc
-    from netwright.lib.inventory import Device
+    from jalur.lib import telnet_client as tc
+    from jalur.lib.inventory import Device
 
     dev = Device(host="192.0.2.1", vendor="huawei", username="admin",
                  password="pw", protocol="telnet")
@@ -213,8 +213,8 @@ def test_telnet_run_commands(monkeypatch):
 
 def test_protocol_dispatch(monkeypatch):
     """protocol=telnet 的设备自动走 telnet 通道。"""
-    from netwright.lib import ssh_client
-    from netwright.lib.inventory import Device
+    from jalur.lib import ssh_client
+    from jalur.lib.inventory import Device
 
     dev = Device(host="192.0.2.1", vendor="huawei", protocol="telnet")
     called = {"telnet": False}
@@ -226,7 +226,7 @@ def test_protocol_dispatch(monkeypatch):
     monkeypatch.setattr(ssh_client, "telnet_run_commands", fake_telnet) \
         if hasattr(ssh_client, "telnet_run_commands") else None
     # run_commands 内部是延迟导入，需要 patch telnet_client 模块
-    import netwright.lib.telnet_client as tmod
+    import jalur.lib.telnet_client as tmod
     monkeypatch.setattr(tmod, "telnet_run_commands", fake_telnet)
     out = ssh_client.run_commands(dev, ["show version"])
     assert called["telnet"] and out[0][2] == "ok"

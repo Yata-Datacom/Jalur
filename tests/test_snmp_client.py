@@ -12,7 +12,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.sdn.sources.snmp_client import (PDU_GET, PDU_GETNEXT, PDU_RESPONSE,
+from jalur.sdn.sources.snmp_client import (PDU_GET, PDU_GETNEXT, PDU_RESPONSE,
                                                _int, _oid, _tlv, build_request,
                                                parse_response)
 
@@ -58,7 +58,7 @@ def test_parse_reports_error_status():
 
 
 def test_snmp_get_times_out_cleanly(monkeypatch):
-    from netwright.sdn.sources import snmp_client
+    from jalur.sdn.sources import snmp_client
 
     def fake_recvfrom(self, size):
         raise socket.timeout("timed out")

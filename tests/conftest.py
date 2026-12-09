@@ -51,22 +51,22 @@ def app(tmp_path_factory):
 
     数据目录在**建 app 之前**就指到临时目录——否则模块级夹具比函数级的
     isolated_data 先跑，app 会去读（并改写）仓库里开发者自己的
-    netwright_devices.json / netwright_settings.json / netwright_controller.json。
+    jalur_devices.json / jalur_settings.json / jalur_controller.json。
 
     无显示环境（如 Linux CI 无 X server）自动跳过整个模块。
     """
-    base = str(tmp_path_factory.mktemp("netwright_app"))
+    base = str(tmp_path_factory.mktemp("jalur_app"))
     mp = pytest.MonkeyPatch()
-    mp.setattr("netwright.lib.inventory._base_dir", lambda: base)
-    mp.setattr("netwright.lib.controller.deploy._base_dir", lambda: base)
-    mp.setattr("netwright.app.BASE_DIR", base)
+    mp.setattr("jalur.lib.inventory._base_dir", lambda: base)
+    mp.setattr("jalur.lib.controller.deploy._base_dir", lambda: base)
+    mp.setattr("jalur.app.BASE_DIR", base)
     try:
-        from netwright.app import NetWrightApp
+        from jalur.app import JalurApp
     except tk.TclError as e:
         mp.undo()
         pytest.skip(f"GUI 不可用（无显示环境）: {e}")
     try:
-        app = NetWrightApp()
+        app = JalurApp()
     except tk.TclError as e:
         mp.undo()
         pytest.skip(f"GUI 不可用（无显示环境）: {e}")
@@ -82,10 +82,10 @@ def app(tmp_path_factory):
 def isolated_data(tmp_path, monkeypatch):
     """把清单/审计/设置等数据目录重定向到 tmp，保证用例互不影响、不写仓库。
 
-    app.BASE_DIR 一并重定向：NetWrightApp 的设置文件（last_page 等）落到 tmp，
+    app.BASE_DIR 一并重定向：JalurApp 的设置文件（last_page 等）落到 tmp，
     用例行为不随开发者本机的设置文件漂移（R11 的惰性构建断言依赖"冷启动落在
     dashboard"这一确定性）。
     """
-    monkeypatch.setattr("netwright.lib.inventory._base_dir", lambda: str(tmp_path))
-    monkeypatch.setattr("netwright.lib.controller.deploy._base_dir", lambda: str(tmp_path))
-    monkeypatch.setattr("netwright.app.BASE_DIR", str(tmp_path))
+    monkeypatch.setattr("jalur.lib.inventory._base_dir", lambda: str(tmp_path))
+    monkeypatch.setattr("jalur.lib.controller.deploy._base_dir", lambda: str(tmp_path))
+    monkeypatch.setattr("jalur.app.BASE_DIR", str(tmp_path))

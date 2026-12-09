@@ -12,7 +12,7 @@
 2. **逻辑隔离** —— 每个租户一个隔离域（VRF / VNI / 地址段）；
 3. **端到端策略** —— 一条意图横跨网侧与云侧，编译成多设备、多域的一致配置。
 
-NetWright 已经有第 3 条的**骨架**（意图 → 策略 → 预演 → 下发 → 校验 → 回滚），
+Jalur 已经有第 3 条的**骨架**（意图 → 策略 → 预演 → 下发 → 校验 → 回滚），
 也已经有大量**命令知识**（116 模板含 VXLAN/EVPN、SRv6、SR-MPLS、MPLS VPN、DC baseline；
 巡检含「VXLAN+EVPN」「RoCEv2」「SR-MPLS」方案）。
 
@@ -51,7 +51,7 @@ NetWright 已经有第 3 条的**骨架**（意图 → 策略 → 预演 → 下
 |---|---|
 | `sdn/ipam.py` | VNI 号段顺序分配、CIDR 重叠/重复检测（纯函数，零依赖） |
 | `sdn/tenant.py` | `Tenant` / `VRF` / `TenantRegistry`：登记、预演、冲突扫描、序列化 |
-| `sdn/store.py` | 租户随控制器状态落盘（`netwright_controller.json` v1 → v2，v1 兼容） |
+| `sdn/store.py` | 租户随控制器状态落盘（`jalur_controller.json` v1 → v2，v1 兼容） |
 | `lib/inventory.py` | `Device.role`：spine / leaf / border / host（fabric 角色标注） |
 
 **冲突检测的四类**：网段重叠、VNI 重复、同 VRF 对应不同 RD、同 RD 用在不同 VRF。
@@ -112,7 +112,7 @@ OpenStack 的 network / subnet，与租户的地址池做**重叠比对**——�
 | `sdn/cloud/k8s.py` | K8s 只读：namespace / Service 地址（ClusterIP、ExternalIP、LB Ingress）/ NetworkPolicy |
 | `sdn/cloud/openstack.py` | OpenStack 只读：Keystone v3 认证 + Neutron network / subnet |
 | `sdn/cloud/compare.py` | 租户地址池 × 云侧网段的重叠比对（纯函数） |
-| `sdn/cloud/registry.py` | 端点配置与持久化；凭据 DPAPI 保护，单独存 `netwright_cloud.json` |
+| `sdn/cloud/registry.py` | 端点配置与持久化；凭据 DPAPI 保护，单独存 `jalur_cloud.json` |
 
 图形入口：侧栏「云网融合 → 云侧接入」（端点配置 → 只读拉取 → 与租户重叠比对）。
 北向：`/api/v2/cloud/{endpoints,remove,pull,compare}`。
@@ -138,7 +138,7 @@ M3 把地址摆在一起比，只是把"撞车"这类错误提前暴露，
 
 | 阶段 | 做什么 |
 |---|---|
-| S1 | `netwright serve`：无 Tk 的 headless 入口，复用现有 REST server |
+| S1 | `jalur serve`：无 Tk 的 headless 入口，复用现有 REST server |
 | S2 | `web/` 静态单页（原生 JS，零构建零依赖），由 REST server 静态托管，打进 exe |
 | S3 | Web 端只读先行（拓扑 / 告警 / 租户 / 运行档案），写操作仍走受控的 REST |
 

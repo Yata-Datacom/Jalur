@@ -1,4 +1,4 @@
-# NetWright REST API v4（契约冻结）
+# Jalur REST API v4（契约冻结）
 
 > **v4.0 起，本文件的路径/字段视为稳定契约**：删除或改名字段必须升主版本并在
 > CHANGELOG 写迁移方式；只新增字段不升版本。
@@ -55,7 +55,7 @@
 ## 示例
 
 ```bash
-TOKEN=$(python -c "import json;print(json.load(open('netwright_settings.json'))['api_token'])")
+TOKEN=$(python -c "import json;print(json.load(open('jalur_settings.json'))['api_token'])")
 curl -s -H "X-API-Token: $TOKEN" http://127.0.0.1:8899/api/v4/selfcheck
 curl -s -H "Authorization: Bearer $TOKEN" \
      -X POST http://127.0.0.1:8899/api/v4/compliance/scan \

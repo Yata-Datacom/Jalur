@@ -16,11 +16,11 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib import generator
-from netwright.lib.controller import deploy as deploy_mod
-from netwright.lib.inventory import Device, Inventory
-from netwright.sdn import ControllerStore
-from netwright.sdn.southbound import CommandOutput
+from jalur.lib import generator
+from jalur.lib.controller import deploy as deploy_mod
+from jalur.lib.inventory import Device, Inventory
+from jalur.sdn import ControllerStore
+from jalur.sdn.southbound import CommandOutput
 
 TEMPLATE_TEXT = """#
 # VLAN 基线模板（华为）

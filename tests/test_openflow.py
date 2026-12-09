@@ -14,10 +14,10 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.inventory import Device, Inventory
-from netwright.sdn import ControllerStore, nbapi
-from netwright.sdn.auth import TokenAuth
-from netwright.sdn.southbound.openflow import (FlowEntry, FlowError, OFT_FLOW_MOD,
+from jalur.lib.inventory import Device, Inventory
+from jalur.sdn import ControllerStore, nbapi
+from jalur.sdn.auth import TokenAuth
+from jalur.sdn.southbound.openflow import (FlowEntry, FlowError, OFT_FLOW_MOD,
                                                OFP_VERSION_13, OpenFlowAdapter)
 
 
@@ -70,7 +70,7 @@ def test_adapter_build_and_refuse_transport():
     compiled = adapter.build_flow_mods(flows)
     assert len(compiled) == 2
     assert all(item["hex"] and item["bytes"] % 8 == 0 for item in compiled)
-    from netwright.sdn.southbound import UnsupportedOperation
+    from jalur.sdn.southbound import UnsupportedOperation
 
     with pytest.raises(UnsupportedOperation) as exc:
         adapter.program_flows(Device(host="192.0.2.1"), flows)

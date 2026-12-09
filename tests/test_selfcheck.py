@@ -10,7 +10,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.selfcheck import port_free, run_checks, summarize
+from jalur.lib.selfcheck import port_free, run_checks, summarize
 
 
 def test_checks_all_have_shape():

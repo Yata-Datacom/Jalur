@@ -9,7 +9,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.compliance import report, scan, score
+from jalur.lib.compliance import report, scan, score
 
 BAD = """sysname SW-1
 telnet server enable

@@ -11,7 +11,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.sdn.catalog import build_commands, describe
+from jalur.sdn.catalog import build_commands, describe
 
 
 def test_catalog_lists_all_entries_with_params():

@@ -1,9 +1,9 @@
-# NetWright 使用指南
+# Jalur 使用指南
 
 <sub>[**English**](USER_GUIDE.md) · [**简体中文**](USER_GUIDE.zh-CN.md)</sub>
 
 
-> NetWright 是一个**独立的网络工程师工作台**：设备清单 → 资产盘点 → 意图下发 →
+> Jalur 是一个**独立的网络工程师工作台**：设备清单 → 资产盘点 → 意图下发 →
 > 批量巡检 → 配置生成 → 日常工具，全部在一个程序里。支持 Windows 单文件 exe 免安装运行。
 
 ---
@@ -85,7 +85,7 @@
 
 ### Demo 1 · 导入台账 → 自动生成拓扑（2 分钟）
 
-1. 启动 NetWright → 「设备清单」页 → 点「导入 CSV…」
+1. 启动 Jalur → 「设备清单」页 → 点「导入 CSV…」
 2. 选择仓库里的 `docs/demo_ledger.csv`
 3. 观察：导入 5 台设备，**没有弹任何告警**
 4. 「控制器」页 → 「拓扑」Tab → 点「从设备清单自动发现拓扑」——
@@ -103,7 +103,7 @@
 4. 观察预览区：同一份意图被翻译成**华为 VRP / H3C Comware / 思科 IOS** 三种命令
 5. 点 **② 确认下发**（弹窗确认后走 SSH 真实下发；演示环境连不上会显示失败——
    这正说明流程正确：命令已生成，只是设备不可达）
-6. 「刷新审计」——下发的每条命令都记录在 `netwright_audit.log`（无密码）
+6. 「刷新审计」——下发的每条命令都记录在 `jalur_audit.log`（无密码）
 
 ### Demo 3 · 批量巡检 + 趋势图（2 分钟）
 
@@ -148,7 +148,7 @@
 
 ### 方式一：exe（推荐）
 
-从 Releases 下载 `NetWright.exe`，双击即用（无需 Python）。
+从 Releases 下载 `Jalur.exe`，双击即用（无需 Python）。
 建议把它放在一个独立目录，数据文件会生成在同目录下。
 
 ### 方式二：源码运行
@@ -162,8 +162,8 @@ python main.py              # Python 3.10+
 
 ```bash
 pip install pyinstaller pillow
-pyinstaller NetWright.spec --noconfirm
-# 产物：dist/NetWright.exe
+pyinstaller Jalur.spec --noconfirm
+# 产物：dist/Jalur.exe
 ```
 
 ---
@@ -174,7 +174,7 @@ v3.9 起界面换成**控制器控制台**布局（对齐 OpenDaylight DLUX 一�
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ ☰  NetWright SDN │ 当前页面          就绪  ● 控制器在线 时间 │ 52px 深色顶栏
+│ ☰  Jalur SDN │ 当前页面          就绪  ● 控制器在线 时间 │ 52px 深色顶栏
 ├────────────┬─────────────────────────────────────────────────┤
 │ 控制器      │  面包屑 / 标题 / 说明              [动作按钮]   │
 │  概览       │  ┌───────────────────────┐  ┌──────────────┐  │
@@ -208,7 +208,7 @@ v3.9 起界面换成**控制器控制台**布局（对齐 OpenDaylight DLUX 一�
 - 南向通道：每种协议的**能力位**与依赖就绪状态（缺 ncclient/os-ken 会显式标「缺依赖」）
 - 下发审计：最近 30 条真实下发记录（不含密码）
 
-### 2.3 控制器内核（netwright.sdn）
+### 2.3 控制器内核（jalur.sdn）
 
 | 模块 | 作用 |
 |---|---|
@@ -248,7 +248,7 @@ v3.9 起界面换成**控制器控制台**布局（对齐 OpenDaylight DLUX 一�
 - **跨设备编排预演**：选租户，填 AS 号 / anycast 网关 / 掩码长度 / Loopback 映射
   （点「填入设备模板」可自动列出待填设备），点「编排预演」→ 给出每台设备的命令与六项一致性校验。
   **只编译，不下发**；真正的下发仍走「意图与策略」的生命周期。
-- 租户与控制器状态一起落盘（`netwright_controller.json`），重启后还在。
+- 租户与控制器状态一起落盘（`jalur_controller.json`），重启后还在。
 - 对应的 REST：`GET /api/v2/tenants`、`GET /api/v2/conflicts`、`POST /api/v2/tenants/plan`、
   `GET /api/v2/fabric`、`POST /api/v2/fabric/plan`。
 
@@ -258,7 +258,7 @@ v3.9 起界面换成**控制器控制台**布局（对齐 OpenDaylight DLUX 一�
 
 - **云侧端点**：K8s（Bearer token，可勾 in-cluster 直接读 SA token）或
   OpenStack（Keystone 用户名 + 密码 + 项目）。凭据用 Windows DPAPI 加密后
-  单独存 `netwright_cloud.json`，**不进控制器状态文件**；选中的端点不会回显凭据。
+  单独存 `jalur_cloud.json`，**不进控制器状态文件**；选中的端点不会回显凭据。
 - **只读拉取**：K8s 拉命名空间 / Service 地址（ClusterIP、ExternalIP、LB Ingress）/ NetworkPolicy；
   OpenStack 拉 Neutron 的 network 与 subnet。**云侧只读**——没有任何写云侧的入口，
   也没有从云侧下发配置的路径。
@@ -341,7 +341,7 @@ host,port,vendor,protocol,username,password,hostname,note,local_intf,peer_device
 ### 导出 CSV
 
 「导出 CSV」**默认不含密码**——导出物经常被随手发到群里或贴进工单。
-需要完整备份凭据时请直接复制 `netwright_devices.json`（密码是 DPAPI 密文）。
+需要完整备份凭据时请直接复制 `jalur_devices.json`（密码是 DPAPI 密文）。
 
 ### 连接测试（排障第一步）
 
@@ -410,7 +410,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 - **MAC 漂移**：与上一轮快照自动比对——同设备换口、跨设备迁移都会告警
 - 拓扑画布上，涉及环路的设备会**红圈 ⚠ 高亮**
 - 点击告警行可查看详情（涉及设备与端口清单）
-- 快照保存在 `netwright_snapshot_mac.json`，每轮检测后自动更新
+- 快照保存在 `jalur_snapshot_mac.json`，每轮检测后自动更新
 
 > 提示：检测只采集 MAC 表，对设备零风险；建议在变更窗口前后各跑一轮做对比。
 
@@ -427,7 +427,7 @@ OpenDaylight 思路的极简单机实现：**你声明意图，控制器翻译�
 2. 点 **① Dry-Run 预览**：控制器把意图翻译成每台设备的具体命令（不连设备），
    逐行审阅
 3. 点 **② 确认下发**：弹窗确认后 SSH 下发，结果逐台展示；
-   全程写入 `netwright_audit.log`（**密码永不入日志**）
+   全程写入 `jalur_audit.log`（**密码永不入日志**）
 
 厂商支持：意图会翻译成华为 VRP / 思科 IOS / 新华三 Comware / VyOS 对应命令；
 不支持厂商的设备自动跳过并提示。
@@ -550,9 +550,9 @@ Dry-Run 之后，一条意图会经历：**预演 → 下发 → 校验 →（�
 - **设置页**标题栏右侧也有皮肤下拉 + 「应用」，并写明每套皮肤是什么气质
 - **自动刷新**：顶栏「自动 10s」勾选框，默认开启；关掉后用 `F5` 手动刷新
 - 🖼 壁纸功能已退役（v3.9 控制台外壳改用固定深色侧栏，壁纸与规范冲突）
-- 所有视觉 Token 集中在 `src/netwright/theme.py`（侧栏图标在 `src/netwright/icons.py`，
+- 所有视觉 Token 集中在 `src/jalur/theme.py`（侧栏图标在 `src/jalur/icons.py`，
   Canvas 手绘，不随系统字体变），改一处全局生效
-- 选择持久化在 `netwright_settings.json`
+- 选择持久化在 `jalur_settings.json`
 
 ---
 
@@ -652,16 +652,16 @@ curl -X POST http://127.0.0.1:8899/api/v2/policies/compile -H "Content-Type: app
 
 | 文件 | 内容 | 安全 |
 |---|---|---|
-| `netwright_devices.json` | 设备清单 | 密码 DPAPI 加密 |
-| `netwright_settings.json` | 主题/端口等偏好 | 无敏感信息 |
-| `netwright_audit.log` | 意图下发审计 | 密码不入日志 |
-| `netwright_controller.json` | 控制器拓扑与策略快照 | 无凭据（只有设备名/端口/链路） |
-| `netwright_history_inspection.jsonl` | 巡检趋势摘要 | 无凭据 |
-| `netwright_snapshot_mac.json` | MAC 表快照 | 无凭据 |
+| `jalur_devices.json` | 设备清单 | 密码 DPAPI 加密 |
+| `jalur_settings.json` | 主题/端口等偏好 | 无敏感信息 |
+| `jalur_audit.log` | 意图下发审计 | 密码不入日志 |
+| `jalur_controller.json` | 控制器拓扑与策略快照 | 无凭据（只有设备名/端口/链路） |
+| `jalur_history_inspection.jsonl` | 巡检趋势摘要 | 无凭据 |
+| `jalur_snapshot_mac.json` | MAC 表快照 | 无凭据 |
 | `backups/<设备>/*.cfg` | 配置快照（v3.12） | **含设备配置，可能有机密**：注意备份目录权限 |
 | `presets.json` / `profiles.json` | 命令预设/连接档案 | 密码明文（旧机制） |
 
-- **导出 CSV 默认不含密码**；要备份凭据请复制 `netwright_devices.json`（DPAPI 密文）
+- **导出 CSV 默认不含密码**；要备份凭据请复制 `jalur_devices.json`（DPAPI 密文）
 - 请勿把含真实凭据的数据文件提交到公开仓库
 - SSH 巡检/端口扫描只用于**自己管理或获得授权的网络**
 

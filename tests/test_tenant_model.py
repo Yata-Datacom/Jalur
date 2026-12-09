@@ -12,11 +12,11 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.inventory import Device, Inventory          # noqa: E402
-from netwright.sdn import nbapi                                # noqa: E402
-from netwright.sdn.ipam import VniPool, find_conflicts, overlaps   # noqa: E402
-from netwright.sdn.store import ControllerStore, FILENAME       # noqa: E402
-from netwright.sdn.tenant import Tenant, TenantRegistry        # noqa: E402
+from jalur.lib.inventory import Device, Inventory          # noqa: E402
+from jalur.sdn import nbapi                                # noqa: E402
+from jalur.sdn.ipam import VniPool, find_conflicts, overlaps   # noqa: E402
+from jalur.sdn.store import ControllerStore, FILENAME       # noqa: E402
+from jalur.sdn.tenant import Tenant, TenantRegistry        # noqa: E402
 
 
 # ── VNI 号段 ────────────────────────────────────────────────────────
@@ -211,7 +211,7 @@ def test_device_role_roundtrip(tmp_path):
 # ── 鉴权与参数校验 ──────────────────────────────────────────────────
 def test_nbapi_tenant_write_needs_write_scope(tmp_path):
     """只读 token 调写接口必须 403（与既有 scope 规则一致）。"""
-    from netwright.sdn.auth import TokenAuth
+    from jalur.sdn.auth import TokenAuth
 
     store = ControllerStore(Inventory(str(tmp_path / "devices.json")),
                             auth=TokenAuth("master"))

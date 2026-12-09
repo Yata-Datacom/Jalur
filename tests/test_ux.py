@@ -12,9 +12,9 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright import demo
-from netwright.lib import settings as settings_mod
-from netwright.lib.inventory import Device, Inventory
+from jalur import demo
+from jalur.lib import settings as settings_mod
+from jalur.lib.inventory import Device, Inventory
 
 
 # ── 协议持久化（v3.9 的回归 bug）──────────────────────────────────
@@ -82,13 +82,13 @@ def test_inventory_migrates_netforge_file(tmp_path):
         "devices": [{"host": "192.0.2.9", "port": 22, "vendor": "huawei",
                      "hostname": "老核心", "password": "plain:OTI="}],
     }, ensure_ascii=False), encoding="utf-8")
-    inv = Inventory(str(tmp_path / "netwright_devices.json"))
+    inv = Inventory(str(tmp_path / "jalur_devices.json"))
     assert [d.host for d in inv.devices] == ["192.0.2.9"]
-    assert (tmp_path / "netwright_devices.json").is_file(), "应写出新格式文件"
+    assert (tmp_path / "jalur_devices.json").is_file(), "应写出新格式文件"
 
 
 def test_settings_migrates_legacy_theme_key(tmp_path):
-    (tmp_path / "netwright_settings.json").write_text(
+    (tmp_path / "jalur_settings.json").write_text(
         json.dumps({"theme": "浅色 · 亮", "rest_port": 8899}, ensure_ascii=False),
         encoding="utf-8")
     data = settings_mod.load_settings(str(tmp_path))
@@ -134,7 +134,7 @@ def test_demo_seed_keeps_user_devices(tmp_path):
 
 def test_demo_clear_removes_links_too(tmp_path):
     """回归：清演示数据时不能只删设备、把演示链路留在台账里（会污染真实拓扑）。"""
-    from netwright.lib.inventory import LedgerLink
+    from jalur.lib.inventory import LedgerLink
 
     inv = Inventory(str(tmp_path / "dev.json"))
     inv.add(Device(host="10.0.0.1", hostname="我的核心"))
@@ -147,7 +147,7 @@ def test_demo_clear_removes_links_too(tmp_path):
 
 def test_network_event_marks_node_flash(tmp_path):
     """回归：syslog/trap 用的字段名（device_host/trap_source）也要能命中拓扑节点。"""
-    from netwright.sdn import ControllerStore
+    from jalur.sdn import ControllerStore
 
     inv = Inventory(str(tmp_path / "dev.json"))
     inv.add(Device(host="192.0.2.1", vendor="huawei", hostname="核心A"))
@@ -161,7 +161,7 @@ def test_network_event_marks_node_flash(tmp_path):
 
 # ── 图模型 clear ───────────────────────────────────────────────────
 def test_graph_clear():
-    from netwright.sdn.model import NetworkGraph
+    from jalur.sdn.model import NetworkGraph
 
     graph = NetworkGraph()
     graph.add_edge("A", "B", "Gi0/1", "Gi0/2")

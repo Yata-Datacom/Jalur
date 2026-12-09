@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "netwright"
-version = "4.7.0"
-description = "NetWright — 网络工程师工作台 + SDN 控制器控制台：拓扑 / 意图策略 / 南向适配 / 事件总线 / REST v2"
+name = "jalur"
+version = "4.8.0"
+description = "Jalur — 网络工程师工作台 + SDN 控制器控制台：拓扑 / 意图策略 / 南向适配 / 事件总线 / REST v2"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -39,7 +39,7 @@ Changelog = "https://github.com/Yata-Datacom/NetWright/blob/main/CHANGELOG.md"
 "Issue Tracker" = "https://github.com/Yata-Datacom/NetWright/issues"
 
 [project.scripts]
-netwright = "netwright.app:main"
+jalur = "jalur.app:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
@@ -48,7 +48,7 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-netwright = ["py.typed"]
+jalur = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

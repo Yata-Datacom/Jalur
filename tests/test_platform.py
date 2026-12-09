@@ -13,9 +13,9 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib import generator as gen
-from netwright.lib import inspector, secrets
-from netwright.lib.inventory import Device, Inventory
+from jalur.lib import generator as gen
+from jalur.lib import inspector, secrets
+from jalur.lib.inventory import Device, Inventory
 
 
 # ── 凭据保护 ────────────────────────────────────────────────────────

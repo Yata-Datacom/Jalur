@@ -11,10 +11,10 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.controller import deploy as deploy_mod
-from netwright.lib.inventory import Device, Inventory
-from netwright.sdn import ControllerStore, nbapi
-from netwright.sdn.auth import TokenAuth
+from jalur.lib.controller import deploy as deploy_mod
+from jalur.lib.inventory import Device, Inventory
+from jalur.sdn import ControllerStore, nbapi
+from jalur.sdn.auth import TokenAuth
 
 
 def _store(tmp_path, auth: TokenAuth | None = None) -> ControllerStore:

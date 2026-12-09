@@ -19,7 +19,7 @@ import tkinter as tk
 pytest.importorskip("tkinter")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = os.path.join(ROOT, "src", "netwright", "pages")
+PAGES = os.path.join(ROOT, "src", "jalur", "pages")
 
 # 页面层唯一合法的 self.app.after：运维中心的 60 秒轮询定时器（主线程调用）
 ALLOWED_APP_AFTER = {("ops.py", "_schedule_drift")}

@@ -20,15 +20,15 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.inventory import Device  # noqa: E402
-from netwright.pages.tenants import TenantsPage  # noqa: E402
-from netwright.sdn.store import FILENAME as STORE_FILE  # noqa: E402
+from jalur.lib.inventory import Device  # noqa: E402
+from jalur.pages.tenants import TenantsPage  # noqa: E402
+from jalur.sdn.store import FILENAME as STORE_FILE  # noqa: E402
 
 
 @pytest.fixture()
 def page(app):
     """打开租户页并把弹窗拦下来（messagebox 会阻塞测试）。"""
-    import netwright.pages.tenants as mod
+    import jalur.pages.tenants as mod
     app.show("tenants")
     p = app.pages["tenants"]
     assert isinstance(p, TenantsPage)

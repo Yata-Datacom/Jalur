@@ -7,7 +7,7 @@ PrintWindow 则直接问窗口要自己的位图（WM_PRINT），不看屏幕，
 用法：
     python tools/capture_shot.py <输出.png> [--app] [--page dashboard] [--w 1280] [--h 820]
 
-    --app   抓 NetWright 主窗口（灌演示数据，可指定页面）
+    --app   抓 Jalur 主窗口（灌演示数据，可指定页面）
     不带 --app 时抓当前 Python 进程的 Tk 主窗口（需在本进程里建窗口）
 
 依赖：Pillow（dev extra）。
@@ -106,18 +106,18 @@ def grab_hwnd(hwnd, flags=(2, 0)):
 
 
 def capture_app(out: str, page: str = "dashboard", width: int = 1280, height: int = 820):
-    """抓 NetWright 主窗口（临时目录 + 演示数据，不污染仓库）。"""
+    """抓 Jalur 主窗口（临时目录 + 演示数据，不污染仓库）。"""
     import tempfile
-    tmp = tempfile.mkdtemp(prefix="netwright_shot_")
-    import netwright.lib.inventory as inv_mod
-    import netwright.lib.controller.deploy as deploy_mod
-    import netwright.app as app_mod
+    tmp = tempfile.mkdtemp(prefix="jalur_shot_")
+    import jalur.lib.inventory as inv_mod
+    import jalur.lib.controller.deploy as deploy_mod
+    import jalur.app as app_mod
     inv_mod._base_dir = lambda: tmp
     deploy_mod._base_dir = lambda: tmp
     app_mod.BASE_DIR = tmp
-    from netwright import demo as demo_mod
+    from jalur import demo as demo_mod
 
-    app = app_mod.NetWrightApp()
+    app = app_mod.JalurApp()
     try:
         app.geometry(f"{width}x{height}")
         demo_mod.seed(app.inventory)
@@ -152,7 +152,7 @@ def main(argv: list) -> int:
             page = argv[i + 1]
     if "--app" in flags:
         return capture_app(out, page=page)
-    print("只支持 --app 模式（抓 NetWright 主窗口）")
+    print("只支持 --app 模式（抓 Jalur 主窗口）")
     return 1
 
 

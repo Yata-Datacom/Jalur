@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import os
 
-from netwright.pages import PAGE_REGISTRY
+from jalur.pages import PAGE_REGISTRY
 
 
-from netwright.theme import theme
+from jalur.theme import theme
 
 
 def theme_current():
-    from netwright.theme import theme
+    from jalur.theme import theme
     return theme.mode
 
 
@@ -64,7 +64,7 @@ def test_smoke_toolbox_subnet_and_password(app):
 
 def test_smoke_controller_dry_run(app):
     """控制器：意图 Dry-Run 渲染预览（先加设备，不连任何真实主机）。"""
-    from netwright.lib.inventory import Device
+    from jalur.lib.inventory import Device
 
     app.inventory.devices = []
     app.inventory.add(Device(host="192.0.2.1", vendor="huawei", hostname="A"))
@@ -117,7 +117,7 @@ def test_smoke_theme_switch_no_layout_leak(app):
 
 def test_smoke_theme_light_tokens(app):
     """亮色方案：切到亮色后内容区变浅，强调色跟到所选色相。"""
-    from netwright.theme import PRIMARY_HUES, theme as t
+    from jalur.theme import PRIMARY_HUES, theme as t
     app.apply_theme("light", "蓝")
     assert t.mode == "light"
     assert t.bg.upper().startswith("#F"), f"亮色模式底色应该浅：{t.bg}"
@@ -128,7 +128,7 @@ def test_smoke_theme_light_tokens(app):
 
 def test_smoke_theme_skin_switch(app):
     """换皮肤：外壳色变、强调色跟到该皮肤默认；重建外壳不泄漏框架。"""
-    from netwright.theme import SKINS, theme as t
+    from jalur.theme import SKINS, theme as t
     before = len(app.winfo_children())
     app.apply_theme("dark", None, "sea")
     assert t.skin == "sea"
@@ -141,7 +141,7 @@ def test_smoke_theme_skin_switch(app):
 
 def test_smoke_settings_persistence(app, tmp_path):
     """设置持久化：主题/last_page 写盘并可回读；旧 key 'theme' 自动迁移。"""
-    from netwright.lib.settings import load_settings, save_settings
+    from jalur.lib.settings import load_settings, save_settings
     data = {"theme_mode": "dark", "theme_hue": "紫", "last_page": "cheat"}
     assert save_settings(data, str(tmp_path))
     loaded = load_settings(str(tmp_path))
@@ -155,13 +155,13 @@ def test_smoke_settings_persistence(app, tmp_path):
 
 def test_smoke_inventory_alive_check(app, monkeypatch):
     """清单在线检测：mock ping，状态回填树表。"""
-    from netwright.lib.inventory import Device
+    from jalur.lib.inventory import Device
 
     app.inventory.devices = []
     app.inventory.add(Device(host="192.0.2.1", vendor="huawei", hostname="A"))
     app.inventory.add(Device(host="192.0.2.2", vendor="cisco", hostname="B"))
 
-    import netwright.pages.inventory as inv_page
+    import jalur.pages.inventory as inv_page
     calls = {"n": 0}
 
     class FakePing:
@@ -189,7 +189,7 @@ def test_smoke_inventory_alive_check(app, monkeypatch):
 
 def test_smoke_controller_audit_viewer(app):
     """控制器审计查看：写入审计后刷新展示。"""
-    from netwright.lib.controller import deploy
+    from jalur.lib.controller import deploy
 
     deploy._audit({"action": "intent.apply", "intent": "vlan_deploy",
                    "device": "192.0.2.1", "status": "OK"})
@@ -212,7 +212,7 @@ def test_header_contrast_all_themes():
         hi, lo = max(la, lb), min(la, lb)
         return (hi + 0.05) / (lo + 0.05)
 
-    from netwright.theme import Theme
+    from jalur.theme import Theme
     for mode in ("light", "dark"):
         tokens = Theme(mode).tokens
         ratio_top = contrast(tokens["fg"], tokens["header1"])
@@ -223,7 +223,7 @@ def test_header_contrast_all_themes():
 
 def test_smoke_wbutton_press_feedback(app):
     """按钮反馈逻辑：hover/press 色预计算正确、_feedback 生效、绑定已注册。"""
-    from netwright.widgets import WButton
+    from jalur.widgets import WButton
 
     btn = WButton(app, text="测试", bg=theme.accent)
     normal = btn.cget("bg")
@@ -240,7 +240,7 @@ def test_smoke_wbutton_press_feedback(app):
 
 def test_smoke_wbutton_ghost_press(app):
     """ghost 按钮同样具备按压反馈逻辑与绑定。"""
-    from netwright.widgets import WButton
+    from jalur.widgets import WButton
 
     btn = WButton(app, text="ghost")
     normal = btn.cget("bg")
@@ -254,7 +254,7 @@ def test_smoke_wbutton_ghost_press(app):
 
 def test_smoke_export_all_templates(app, tmp_path):
     """批量模板导出：116 个 .cfg 按目录结构落盘。"""
-    from netwright.lib import generator as gen
+    from jalur.lib import generator as gen
 
     out = tmp_path / "tpl-export"
     tpls = gen.list_builtin_templates()
@@ -285,7 +285,7 @@ def test_smoke_auto_refresh_toggle(app):
 
 def test_smoke_lifecycle_runs_tab(app):
     """意图页 Dry-Run 会生成运行档案，运行档案页能列出并渲染详情。"""
-    from netwright.lib.inventory import Device
+    from jalur.lib.inventory import Device
 
     app.inventory.devices = []
     app.inventory.add(Device(host="192.0.2.1", vendor="huawei", hostname="A"))
@@ -312,9 +312,9 @@ def test_smoke_settings_r9_extensions(app, tmp_path, monkeypatch):
     import logging
     import os
 
-    from netwright.lib.inventory import Device
-    from netwright.lib.settings import load_settings
-    from netwright.sdn.backup import ConfigBackup
+    from jalur.lib.inventory import Device
+    from jalur.lib.settings import load_settings
+    from jalur.sdn.backup import ConfigBackup
 
     page = app.pages["settings"]
     old_base = app.base_dir
@@ -329,7 +329,7 @@ def test_smoke_settings_r9_extensions(app, tmp_path, monkeypatch):
     app.controller_store.backups = old_bk
     app.settings["backup_dir"] = ""
     try:
-        monkeypatch.setattr("netwright.pages.settings.messagebox.askyesno",
+        monkeypatch.setattr("jalur.pages.settings.messagebox.askyesno",
                             lambda *a, **k: True)
         newbase = str(tmp_path / "newbase")
         page.var_backup_dir.set(newbase)
@@ -357,16 +357,16 @@ def test_smoke_settings_r9_extensions(app, tmp_path, monkeypatch):
     # ── 日志级别：保存后即时生效并持久化 ──
     page.var_log.set("DEBUG")
     page.save()
-    assert logging.getLogger("netwright").level == logging.DEBUG
+    assert logging.getLogger("jalur").level == logging.DEBUG
     assert load_settings(str(app.base_dir))["log_level"] == "DEBUG"
     page.var_log.set("WARNING")
     page.save()
-    assert logging.getLogger("netwright").level == logging.WARNING
+    assert logging.getLogger("jalur").level == logging.WARNING
 
     # ── token 管理：发放只读 → 列表可见 → 吊销 ──
-    monkeypatch.setattr("netwright.pages.settings.simpledialog.askstring",
+    monkeypatch.setattr("jalur.pages.settings.simpledialog.askstring",
                         lambda *a, **k: "ci-script")
-    monkeypatch.setattr("netwright.pages.settings.messagebox.showinfo",
+    monkeypatch.setattr("jalur.pages.settings.messagebox.showinfo",
                         lambda *a, **k: None)
     before = len(app.api_auth.tokens)
     page.issue_readonly_token()
@@ -377,7 +377,7 @@ def test_smoke_settings_r9_extensions(app, tmp_path, monkeypatch):
     assert page.token_list.size() == len(app.api_auth.tokens)
 
     page.token_list.selection_set(len(page._token_rows) - 1)   # 刚发放的子 token
-    monkeypatch.setattr("netwright.pages.settings.messagebox.askyesno",
+    monkeypatch.setattr("jalur.pages.settings.messagebox.askyesno",
                         lambda *a, **k: True)
     page.revoke_selected_token()
     assert readonly not in app.api_auth.tokens, "吊销后 token 立即失效"
@@ -387,7 +387,7 @@ def test_smoke_settings_r9_extensions(app, tmp_path, monkeypatch):
 
 def test_smoke_settings_page_save(app, tmp_path):
     """设置页：改端口/保留份数并保存，写入设置文件且不影响运行。"""
-    from netwright.lib.settings import load_settings
+    from jalur.lib.settings import load_settings
 
     page = app.pages["settings"]
     old_base = app.base_dir
@@ -410,8 +410,8 @@ def test_smoke_settings_page_save(app, tmp_path):
 
 def test_smoke_backup_history_dialog(app, tmp_path):
     """备份历史对话框：两份快照能直接看到 unified diff。"""
-    from netwright.pages.inventory import BackupHistoryDialog
-    from netwright.sdn.backup import ConfigBackup
+    from jalur.pages.inventory import BackupHistoryDialog
+    from jalur.sdn.backup import ConfigBackup
 
     backup = ConfigBackup(str(tmp_path))
     backup.save("核心A", "sysname A\nvlan 10\n")
@@ -430,7 +430,7 @@ def test_smoke_backup_history_dialog(app, tmp_path):
 
 def test_smoke_inventory_refresh_skips_when_unchanged(app):
     """性能回归：设备没变化时，10 秒自动刷新不应重建整棵表格。"""
-    from netwright.lib.inventory import Device
+    from jalur.lib.inventory import Device
 
     app.inventory.devices = []
     app.inventory.add(Device(host="192.0.2.1", hostname="A"))
@@ -463,7 +463,7 @@ def test_smoke_topology_grid_layer_is_reused(app):
 
 def test_smoke_help_dialog_and_demo_data(app):
     """引导面板可打开，一键演示数据能填满清单并跳到拓扑。"""
-    from netwright.pages.help import show_help
+    from jalur.pages.help import show_help
 
     dialog = show_help(app)
     assert dialog.winfo_exists()
@@ -480,7 +480,7 @@ def test_smoke_help_dialog_and_demo_data(app):
 
 def test_smoke_demo_can_be_cleared(app):
     """演示数据要能一键进、也能一键清（含链路与图）。"""
-    from netwright import demo
+    from jalur import demo
 
     if demo.is_demo_loaded(app.inventory):
         app.clear_demo_data()
@@ -506,7 +506,7 @@ def test_smoke_dashboard_clear_demo_click_path(app):
 
     v3.18.4 漏 import ``toast``，无数据时点击即 NameError——点击路径必须有测试。
     """
-    from netwright import demo
+    from jalur import demo
 
     page = app.pages["dashboard"]
     if demo.is_demo_loaded(app.inventory):
@@ -541,7 +541,7 @@ def test_smoke_timeline_linkage_backup(app, tmp_path):
     """R2：点时间线快照行 → 打开该设备的备份历史对话框。"""
     import tkinter as tk
 
-    from netwright.sdn.backup import ConfigBackup
+    from jalur.sdn.backup import ConfigBackup
 
     backup = ConfigBackup(str(tmp_path))
     backup.save("联动测试设备", "sysname X\nvlan 10\n")
@@ -564,7 +564,7 @@ def test_smoke_timeline_linkage_backup(app, tmp_path):
 
 def test_smoke_timeline_linkage_intent(app):
     """R2：点时间线意图运行行 → 跳到控制器运行档案并选中该档案。"""
-    from netwright.lib.inventory import Device
+    from jalur.lib.inventory import Device
 
     app.inventory.devices = []
     app.inventory.add(Device(host="192.0.2.1", vendor="huawei", hostname="A"))
@@ -590,7 +590,7 @@ def test_smoke_timeline_linkage_fallbacks(app):
     """R2：缺 payload / 未知类型不崩，落回对应页面首页。"""
     import time as _time
 
-    from netwright.sdn.timeline import TimelineItem
+    from jalur.sdn.timeline import TimelineItem
 
     page = app.pages["timeline"]
     page._open(TimelineItem(ts=_time.time(), kind="event", device="",
@@ -605,9 +605,9 @@ def test_smoke_restore_backup_dialog_flow(app, tmp_path, monkeypatch):
     """R3 GUI：恢复对话框确认文案 + 后台恢复 + 完成弹窗（弹窗全部 mock）。"""
     import time
 
-    from netwright.pages.inventory import BackupHistoryDialog
-    from netwright.sdn.backup import ConfigBackup
-    from netwright.sdn.southbound import CommandOutput
+    from jalur.pages.inventory import BackupHistoryDialog
+    from jalur.sdn.backup import ConfigBackup
+    from jalur.sdn.southbound import CommandOutput
 
     class FakeRestoreAdapter:
         protocol = "cli"
@@ -625,18 +625,18 @@ def test_smoke_restore_backup_dialog_flow(app, tmp_path, monkeypatch):
     adapter = FakeRestoreAdapter()
     app.controller_store.registry.for_device = lambda _d: adapter
 
-    from netwright.lib.inventory import Device
+    from jalur.lib.inventory import Device
 
     app.inventory.devices = []
     app.inventory.add(Device(host="192.0.2.1", vendor="huawei",
                              hostname="恢复联动设备"))
 
     boxes = {"ask": [], "info": [], "error": []}
-    monkeypatch.setattr("netwright.pages.inventory.messagebox.askyesno",
+    monkeypatch.setattr("jalur.pages.inventory.messagebox.askyesno",
                         lambda *a, **k: boxes["ask"].append(a) or True)
-    monkeypatch.setattr("netwright.pages.inventory.messagebox.showinfo",
+    monkeypatch.setattr("jalur.pages.inventory.messagebox.showinfo",
                         lambda *a, **k: boxes["info"].append(a))
-    monkeypatch.setattr("netwright.pages.inventory.messagebox.showerror",
+    monkeypatch.setattr("jalur.pages.inventory.messagebox.showerror",
                         lambda *a, **k: boxes["error"].append(a))
 
     backup = ConfigBackup(str(tmp_path / "bk"))
@@ -671,14 +671,14 @@ def test_smoke_inventory_warns_on_plaintext_credentials(app, monkeypatch):
     """凭据降级为明文落盘时，设备清单页必须弹窗告知（弹窗 mock，不挂起）。"""
     import base64
 
-    from netwright.lib import secrets
-    from netwright.lib.inventory import Device
+    from jalur.lib import secrets
+    from jalur.lib.inventory import Device
 
     monkeypatch.setattr(
         secrets, "protect",
         lambda v: "plain:" + base64.b64encode(v.encode("utf-8")).decode("ascii"))
     boxes = []
-    monkeypatch.setattr("netwright.pages.inventory.messagebox.showwarning",
+    monkeypatch.setattr("jalur.pages.inventory.messagebox.showwarning",
                         lambda *a, **k: boxes.append(a))
 
     app.inventory.devices = []
@@ -696,9 +696,9 @@ def test_smoke_inventory_warns_on_plaintext_credentials(app, monkeypatch):
 
 def test_smoke_restore_backup_dialog_requires_selection(app, tmp_path, monkeypatch):
     """R3 GUI：没选中快照时点恢复 → 提示且不弹确认（防止误操作）。"""
-    from netwright.lib.inventory import Device
-    from netwright.pages.inventory import BackupHistoryDialog
-    from netwright.sdn.backup import ConfigBackup
+    from jalur.lib.inventory import Device
+    from jalur.pages.inventory import BackupHistoryDialog
+    from jalur.sdn.backup import ConfigBackup
 
     app.inventory.devices = []
     app.inventory.add(Device(host="192.0.2.2", vendor="huawei",
@@ -710,7 +710,7 @@ def test_smoke_restore_backup_dialog_requires_selection(app, tmp_path, monkeypat
     try:
         dialog = BackupHistoryDialog(app, "恢复联动设备B")
         asked = []
-        monkeypatch.setattr("netwright.pages.inventory.messagebox.askyesno",
+        monkeypatch.setattr("jalur.pages.inventory.messagebox.askyesno",
                             lambda *a, **k: asked.append(a) or True)
         dialog._restore_selected()          # 未选中任何行
         assert not asked, "未选中快照时不应进入确认"
@@ -726,8 +726,8 @@ def test_smoke_inspect_cancel_button_states(app, monkeypatch):
     """R7 GUI：巡检中「取消」可用、开始按钮变灰；取消后可再次开始。"""
     import time
 
-    import netwright.lib.inspector as insp
-    from netwright.lib.inventory import Device
+    import jalur.lib.inspector as insp
+    from jalur.lib.inventory import Device
 
     def slow_run(device, scheme_commands, timeout=15.0, port=None):
         time.sleep(0.05)
@@ -772,7 +772,7 @@ def test_smoke_inspect_cancel_button_states(app, monkeypatch):
 
 def test_smoke_generate_page_compile_to_policies(app, monkeypatch):
     """R13 GUI：生成页「编译为策略」→ 运行档案出现模板策略且已预演。"""
-    from netwright.lib.inventory import Device
+    from jalur.lib.inventory import Device
 
     page = app.pages["generate"]
     huawei_tpl = next((name for name, t in page.tpl_map.items()
@@ -792,7 +792,7 @@ def test_smoke_generate_page_compile_to_policies(app, monkeypatch):
     page.table_text.delete("1.0", "end")
     page.table_text.insert("1.0", "\n".join(rows))
 
-    monkeypatch.setattr("netwright.pages.generation.messagebox.askyesno",
+    monkeypatch.setattr("jalur.pages.generation.messagebox.askyesno",
                         lambda *a, **k: True)
     before = len(app.controller_store.lifecycle.runs)
     page.compile_to_policies()

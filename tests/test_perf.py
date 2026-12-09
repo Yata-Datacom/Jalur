@@ -10,8 +10,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.pages.topology import _layout_force
-from netwright.sdn.model import NetworkGraph
+from jalur.pages.topology import _layout_force
+from jalur.sdn.model import NetworkGraph
 
 
 def _star_graph(nodes: int) -> NetworkGraph:

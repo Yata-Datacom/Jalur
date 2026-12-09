@@ -1,4 +1,4 @@
-# NetWright v3.19+ 开发规格（交给代码模型执行）
+# Jalur v3.19+ 开发规格（交给代码模型执行）
 
 > 这份文档的用途：把"还想要什么"翻译成**可执行、可验收**的任务。
 > 每条需求都有：目标 / 接口契约 / 验收命令 / 涉及文件 / 禁止事项。
@@ -34,7 +34,7 @@
 ## 1. 现状基线（v3.18.0）
 
 ```
-src/netwright/
+src/jalur/
 ├─ app.py            外壳：顶栏/分组侧栏/主题/自动刷新/快捷键/API token
 ├─ theme.py          设计令牌 + 皮肤表（chrome* 外壳、topo* 画布、明暗 + 皮肤/强调色）
 ├─ widgets.py        PageHeader / SectionCard / StatTile / StatusDot / Tag / Toast / Drawer
@@ -152,15 +152,15 @@ def restore_backup(self, device, filename: str, timeout: float = 30.0) -> dict
 
 > 这一条**现在不要做**。等主体功能补齐、用户明确要发版时再开。
 > 届时目标：`git tag` → CI 出 exe + SHA256 + Release；版本号三处一致（CI 已有检查）。
-> 验收（届时再启用）：`pyinstaller NetWright.spec --noconfirm` 产物可启动、能读到
-> `templates/`（onedir 更稳）；Release 附件含 `NetWright.exe` 与 `SHA256SUMS.txt`。
+> 验收（届时再启用）：`pyinstaller Jalur.spec --noconfirm` 产物可启动、能读到
+> `templates/`（onedir 更稳）；Release 附件含 `Jalur.exe` 与 `SHA256SUMS.txt`。
 
 **当前不要碰**：不要创建 tag、不要改 CI 发布步骤、不要写 Release notes。
 
 ### M1.5（性能专项，用户反馈"exe 卡卡"）
 
 #### R11 页面惰性构建（冷启动最大的一笔）
-**现状**：`NetWrightApp.__init__` 一次性构造全部 12 个页面（每个都带 Treeview/Canvas），
+**现状**：`JalurApp.__init__` 一次性构造全部 12 个页面（每个都带 Treeview/Canvas），
 冷启动一半时间花在"用户还没点开的页面"上。
 
 **目标**：页面在**第一次被 show 时**才构建；已构建的页面在同一会话内复用。
@@ -173,7 +173,7 @@ class LazyPages(dict):
     def __init__(self, app): ...
     def __missing__(self, key): ...        # 调 app._ensure_page(key) 后返回
 
-class NetWrightApp:
+class JalurApp:
     def _ensure_page(self, key) -> Page:    # 幂等：已存在直接返回
 ```
 **禁止**：
@@ -192,7 +192,7 @@ class NetWrightApp:
   构造时间应下降 ≥ 40%（在报告里贴数字，不许只写"更快了"）
 - 全量 `pytest tests/ -q` 全绿（现有 GUI 冒烟会循环 show 所有页，天然覆盖懒加载）
 
-**涉及文件**：`src/netwright/app.py`（主要）、`tests/test_lazy_pages.py`、`tools/bench_startup.py`
+**涉及文件**：`src/jalur/app.py`（主要）、`tests/test_lazy_pages.py`、`tools/bench_startup.py`
 
 #### R12 打包启动（exe 双击到出窗口）
 **现状**：onefile + `upx=True`，每次启动解压 24 MB 到 %TEMP%，叠加 UPX 解压与杀软扫描。
@@ -200,16 +200,16 @@ class NetWrightApp:
 **目标**：提供可选的 onedir 产物，并把单文件 spec 的 UPX 关掉做 A/B。
 
 **任务**：
-1. `NetWright.spec`：`upx=True` → `upx=False`（改一行，产物变大但启动更快、误报更少）
-2. 保留 `NetWright-onedir.spec`（已提供），补 `tools/bench_startup.py --exe <path>`
+1. `Jalur.spec`：`upx=True` → `upx=False`（改一行，产物变大但启动更快、误报更少）
+2. 保留 `Jalur-onedir.spec`（已提供），补 `tools/bench_startup.py --exe <path>`
    记录"进程启动→窗口可见"毫秒数（用 `time` + 轮询窗口句柄，或人工秒表也行，写清方法）
 3. 在 `docs/` 下记录对照表：onefile+upx / onefile / onedir 三者的体积与冷启动耗时
 
 **基线实测（v3.18.2，UPX 已关）**：onefile 4.4 s / onedir 3.5 s（双击到窗口，本机 5 次内取中位）。
-两者都慢在 `NetWrightApp.__init__` 预构建 12 个页面——R11 做完后应降到 1.5 s 以内，再重测。
+两者都慢在 `JalurApp.__init__` 预构建 12 个页面——R11 做完后应降到 1.5 s 以内，再重测。
 
 **验收**：三次各测 5 次取中位数并写进文档；onedir 冷启动应明显低于 onefile，且 R11 落地后 onefile 也应 < 2 s。
-**禁止**：不要改 CI 的发布产物路径（`dist/NetWright.exe`），R10 暂缓期间不动发布流程。
+**禁止**：不要改 CI 的发布产物路径（`dist/Jalur.exe`），R10 暂缓期间不动发布流程。
 ---
 
 ## 2.5 配置生成：现状与升级（R13 / R14 / R15）

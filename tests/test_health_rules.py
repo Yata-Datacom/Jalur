@@ -10,8 +10,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib import health
-from netwright.lib.compliance import load_rules, scan
+from jalur.lib import health
+from jalur.lib.compliance import load_rules, scan
 
 
 class _Device:

@@ -14,14 +14,14 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.inventory import Device, Inventory          # noqa: E402
-from netwright.lib.controller.intents import render_intent      # noqa: E402
-from netwright.sdn import nbapi                                # noqa: E402
-from netwright.sdn.fabric import detect_fabric, plan_tenant    # noqa: E402
-from netwright.sdn.model import NetworkGraph                   # noqa: E402
-from netwright.sdn.policy import PolicyCompiler                # noqa: E402
-from netwright.sdn.store import ControllerStore                # noqa: E402
-from netwright.sdn.tenant import Tenant, TenantRegistry        # noqa: E402
+from jalur.lib.inventory import Device, Inventory          # noqa: E402
+from jalur.lib.controller.intents import render_intent      # noqa: E402
+from jalur.sdn import nbapi                                # noqa: E402
+from jalur.sdn.fabric import detect_fabric, plan_tenant    # noqa: E402
+from jalur.sdn.model import NetworkGraph                   # noqa: E402
+from jalur.sdn.policy import PolicyCompiler                # noqa: E402
+from jalur.sdn.store import ControllerStore                # noqa: E402
+from jalur.sdn.tenant import Tenant, TenantRegistry        # noqa: E402
 
 SPINES = ("spine-01", "spine-02")
 LEAVES = ("leaf-01", "leaf-02")

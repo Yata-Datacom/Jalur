@@ -18,11 +18,11 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.inventory import Inventory  # noqa: E402
-from netwright.sdn.cloud import CloudError, CloudNetwork  # noqa: E402
-from netwright.sdn.nbapi import dispatch  # noqa: E402
-from netwright.sdn.store import ControllerStore  # noqa: E402
-from netwright.sdn.tenant import Tenant  # noqa: E402
+from jalur.lib.inventory import Inventory  # noqa: E402
+from jalur.sdn.cloud import CloudError, CloudNetwork  # noqa: E402
+from jalur.sdn.nbapi import dispatch  # noqa: E402
+from jalur.sdn.store import ControllerStore  # noqa: E402
+from jalur.sdn.tenant import Tenant  # noqa: E402
 
 
 class FakeAdapter:
@@ -77,7 +77,7 @@ def test_upsert_endpoint_stores_protected_secret(store):
     stored = store.cloud.get("k8s-prod")
     assert stored.secret != "tok-123"
 
-    path = os.path.join(store.base_dir, "netwright_cloud.json")
+    path = os.path.join(store.base_dir, "jalur_cloud.json")
     assert os.path.exists(path)
     with open(path, encoding="utf-8") as f:
         raw = f.read()
@@ -121,7 +121,7 @@ def test_remove_unknown_endpoint(store):
 
 
 def test_pull_returns_cloud_objects(store, monkeypatch):
-    import netwright.sdn.cloud as cloud_pkg
+    import jalur.sdn.cloud as cloud_pkg
     _upsert(store)
     monkeypatch.setattr(cloud_pkg, "build_adapter", lambda endpoint: FakeAdapter([
         CloudNetwork(name="prod/web", cidr="10.96.0.10/32", kind="service"),
@@ -138,7 +138,7 @@ def test_pull_unknown_endpoint(store):
 
 
 def test_pull_failure_is_reported(store, monkeypatch):
-    import netwright.sdn.cloud as cloud_pkg
+    import jalur.sdn.cloud as cloud_pkg
     _upsert(store)
     monkeypatch.setattr(cloud_pkg, "build_adapter",
                         lambda endpoint: FakeAdapter(error=CloudError("HTTP 401")))
@@ -149,7 +149,7 @@ def test_pull_failure_is_reported(store, monkeypatch):
 
 
 def test_compare_reports_overlap(store, monkeypatch):
-    import netwright.sdn.cloud as cloud_pkg
+    import jalur.sdn.cloud as cloud_pkg
     _upsert(store)
     store.tenants.add(Tenant(name="acme", pools=("10.10.0.0/24",)))
     monkeypatch.setattr(cloud_pkg, "build_adapter", lambda endpoint: FakeAdapter([
@@ -163,7 +163,7 @@ def test_compare_reports_overlap(store, monkeypatch):
 
 
 def test_pull_does_not_change_state(store, monkeypatch):
-    import netwright.sdn.cloud as cloud_pkg
+    import jalur.sdn.cloud as cloud_pkg
     _upsert(store)
     before = len(store.tenants)
     monkeypatch.setattr(cloud_pkg, "build_adapter", lambda endpoint: FakeAdapter([

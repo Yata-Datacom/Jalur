@@ -14,8 +14,8 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-import netwright.lib.inspector as insp
-from netwright.lib.inspector import CommandResult, DeviceResult, run_batch
+import jalur.lib.inspector as insp
+from jalur.lib.inspector import CommandResult, DeviceResult, run_batch
 
 SCHEME = {"huawei": [f"cmd{i}" for i in range(1, 6)]}      # 5 条命令
 

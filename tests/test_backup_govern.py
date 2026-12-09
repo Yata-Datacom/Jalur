@@ -13,9 +13,9 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.inventory import Device, Inventory
-from netwright.sdn import ControllerStore
-from netwright.sdn.backup import ConfigBackup
+from jalur.lib.inventory import Device, Inventory
+from jalur.sdn import ControllerStore
+from jalur.sdn.backup import ConfigBackup
 
 CONFIGS = [f"sysname SW\nvlan {i}\n" for i in range(1, 6)]   # 5 份不同内容
 

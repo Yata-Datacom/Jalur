@@ -2,12 +2,12 @@
 
 用法：
     .venv\\Scripts\\python.exe tools\\bench_startup.py [--runs 5]
-    python tools\\bench_startup.py --exe dist\\NetWright.exe   # 打包产物（进程启动→窗口可见）
+    python tools\\bench_startup.py --exe dist\\Jalur.exe   # 打包产物（进程启动→窗口可见）
 
 源码模式下输出：
     construct_ms   累计花在 PAGE_REGISTRY 页面构造函数里的毫秒数
     first_show_ms  应用启动后第一次 show(...) 的毫秒数（含按需构建当前页）
-    total_ms       NetWrightApp() 构造总耗时
+    total_ms       JalurApp() 构造总耗时
     pages_built    启动过程中实际构建的页面数（R11 前 = 12，R11 后应 <= 2）
 """
 from __future__ import annotations
@@ -25,14 +25,14 @@ if SRC not in sys.path:
 
 
 def bench_once() -> dict:
-    """构建一次 NetWrightApp，返回分项耗时（毫秒）。"""
+    """构建一次 JalurApp，返回分项耗时（毫秒）。"""
     import tkinter as tk
 
-    from netwright import app as app_mod
-    from netwright.pages import PAGE_REGISTRY
+    from jalur import app as app_mod
+    from jalur.pages import PAGE_REGISTRY
 
     timings = {"construct_ms": 0.0, "first_show_ms": 0.0, "pages_built": 0}
-    real_show = app_mod.NetWrightApp.show
+    real_show = app_mod.JalurApp.show
     real_inits = {key: cls.__init__ for key, (_l, _i, cls) in PAGE_REGISTRY.items()}
     state = {"shown": False}
 
@@ -44,7 +44,7 @@ def bench_once() -> dict:
             timings["first_show_ms"] = cost
             state["shown"] = True
 
-    app_mod.NetWrightApp.show = timed_show
+    app_mod.JalurApp.show = timed_show
     for key, (_l, _i, cls) in PAGE_REGISTRY.items():
         def timed_init(self, master, app, _init=real_inits[key]):
             t0 = time.perf_counter()
@@ -56,11 +56,11 @@ def bench_once() -> dict:
 
     try:
         t0 = time.perf_counter()
-        app = app_mod.NetWrightApp()
+        app = app_mod.JalurApp()
         timings["total_ms"] = (time.perf_counter() - t0) * 1000
         app.withdraw()
     finally:
-        app_mod.NetWrightApp.show = real_show
+        app_mod.JalurApp.show = real_show
         for key, (_l, _i, cls) in PAGE_REGISTRY.items():
             cls.__init__ = real_inits[key]
     try:
@@ -86,7 +86,7 @@ def bench_exe(exe_path: str) -> None:
     proc = subprocess.Popen([exe_path])
     try:
         while time.perf_counter() - t0 < 60:
-            if ctypes.windll.user32.FindWindowW(None, "NetWright SDN Console"):
+            if ctypes.windll.user32.FindWindowW(None, "Jalur SDN Console"):
                 elapsed = (time.perf_counter() - t0) * 1000
                 print(f"exe cold start → window visible: {elapsed:.0f} ms")
                 return

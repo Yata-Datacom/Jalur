@@ -11,11 +11,11 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.inventory import Device, Inventory
-from netwright.sdn import ControllerStore, nbapi
-from netwright.sdn.auth import TokenAuth
-from netwright.sdn.openflow_plan import flows_for
-from netwright.sdn.southbound.openflow import FlowEntry
+from jalur.lib.inventory import Device, Inventory
+from jalur.sdn import ControllerStore, nbapi
+from jalur.sdn.auth import TokenAuth
+from jalur.sdn.openflow_plan import flows_for
+from jalur.sdn.southbound.openflow import FlowEntry
 
 
 PARAMS = {"vlans": "10,20", "in_port": 1, "out_port": 2}

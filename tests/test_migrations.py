@@ -10,10 +10,10 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib.inventory import Inventory
-from netwright.lib.migrations import SCHEMA_VERSION, current_version, migrate
-from netwright.sdn import ControllerStore, nbapi
-from netwright.sdn.auth import TokenAuth
+from jalur.lib.inventory import Inventory
+from jalur.lib.migrations import SCHEMA_VERSION, current_version, migrate
+from jalur.sdn import ControllerStore, nbapi
+from jalur.sdn.auth import TokenAuth
 
 HEADERS = {"Authorization": "Bearer t"}
 
@@ -37,7 +37,7 @@ def test_migrate_is_idempotent():
 
 
 def test_migrate_backs_up_settings_file(tmp_path):
-    path = tmp_path / "netwright_settings.json"
+    path = tmp_path / "jalur_settings.json"
     path.write_text(json.dumps({"rest_port": 8899}), encoding="utf-8")
     settings = json.loads(path.read_text(encoding="utf-8"))
     report = migrate(settings, str(tmp_path))

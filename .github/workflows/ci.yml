@@ -38,7 +38,7 @@ jobs:
         run: ruff check src tests main.py tools
 
       - name: Smoke import (catch syntax/import errors fast)
-        run: python -c "import sys; sys.path.insert(0, 'src'); import netwright, netwright.app, netwright.sdn, netwright.pages"
+        run: python -c "import sys; sys.path.insert(0, 'src'); import jalur, jalur.app, jalur.sdn, jalur.pages"
 
       - name: Tests (GUI 冒烟在无显示环境自动跳过)
         run: pytest tests/ -v -o faulthandler_timeout=60
@@ -69,7 +69,7 @@ jobs:
           import re
           from pathlib import Path
           version = re.search(r'__version__ = "([^"]+)"',
-                              Path("src/netwright/__init__.py").read_text(encoding="utf-8")).group(1)
+                              Path("src/jalur/__init__.py").read_text(encoding="utf-8")).group(1)
           pyproject = Path("pyproject.toml").read_text(encoding="utf-8")
           assert f'version = "{version}"' in pyproject, "pyproject 与 __init__ 版本不一致"
           changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")

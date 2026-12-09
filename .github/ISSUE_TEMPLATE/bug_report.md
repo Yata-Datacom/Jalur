@@ -20,4 +20,4 @@ labels: bug
 - Python 版本（源码运行时填写）：
 
 **日志/截图**
-如适用，附上截图或 `netwright_audit.log` 相关行（**注意脱敏凭据**）。
+如适用，附上截图或 `jalur_audit.log` 相关行（**注意脱敏凭据**）。

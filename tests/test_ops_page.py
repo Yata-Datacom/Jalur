@@ -12,9 +12,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.app import NetWrightApp
-from netwright.lib.inventory import Device
-from netwright.sdn.backup import ConfigBackup
+from jalur.app import JalurApp
+from jalur.lib.inventory import Device
+from jalur.sdn.backup import ConfigBackup
 
 BAD = "sysname SW-1\ntelnet server enable\nline vty 0 4\n"
 
@@ -22,7 +22,7 @@ BAD = "sysname SW-1\ntelnet server enable\nline vty 0 4\n"
 @pytest.fixture()
 def app(tmp_path, monkeypatch):
     try:
-        instance = NetWrightApp()
+        instance = JalurApp()
     except Exception as exc:      # noqa: BLE001
         pytest.skip(f"GUI 不可用：{exc}")
     instance.withdraw()
@@ -130,7 +130,7 @@ def test_path_trace_unreachable_is_explicit(app):
     assert "不可达" in page.var_path.get()
 
 def test_catalog_adopt_creates_lifecycle_runs(app):
-    from netwright.lib.inventory import Device
+    from jalur.lib.inventory import Device
 
     app.inventory.add(Device(host="192.0.2.77", hostname="SW-77", vendor="huawei",
                              note="测试"))
@@ -161,7 +161,7 @@ def test_health_card_reports_failure(app):
 
 
 def test_health_example_rules_file_is_valid():
-    from netwright.lib.compliance import load_rules
+    from jalur.lib.compliance import load_rules
 
     path = os.path.join(ROOT, "templates", "compliance.example.json")
     data = json.load(open(path, encoding="utf-8"))

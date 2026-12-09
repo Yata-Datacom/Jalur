@@ -10,14 +10,14 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-import netwright.paths as paths  # noqa: E402
+import jalur.paths as paths  # noqa: E402
 
 
 def _fake_frozen(tmp_path, monkeypatch, with_meipass: bool = True):
     exe_dir = tmp_path / "app"
     exe_dir.mkdir(exist_ok=True)
     monkeypatch.setattr(paths.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(paths.sys, "executable", str(exe_dir / "NetWright.exe"))
+    monkeypatch.setattr(paths.sys, "executable", str(exe_dir / "Jalur.exe"))
     if with_meipass:
         meipass = tmp_path / "meipass"
         meipass.mkdir(exist_ok=True)
@@ -54,7 +54,7 @@ def test_resource_dir_falls_back_to_bundled_meipass(tmp_path, monkeypatch):
 
 def test_bundled_templates_are_loadable(tmp_path, monkeypatch):
     """回归：打包后 list_builtin_templates 必须能从 _MEIPASS 读到模板。"""
-    from netwright.lib import generator as gen
+    from jalur.lib import generator as gen
 
     _exe_dir, meipass = _fake_frozen(tmp_path, monkeypatch)
     tdir = meipass / "templates"
@@ -72,6 +72,6 @@ def test_bundled_templates_are_loadable(tmp_path, monkeypatch):
 
 def test_source_tree_still_finds_116_templates():
     """非打包环境下不受影响（源码/测试基线）。"""
-    from netwright.lib import generator as gen
+    from jalur.lib import generator as gen
 
     assert len(gen.list_builtin_templates()) >= 116

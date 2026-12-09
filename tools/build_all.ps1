@@ -15,16 +15,16 @@ if (-not (Test-Path $python)) { $python = "python" }
 
 if (-not $NoBuild) {
     Write-Host "== 1/2 单文件（onefile） ==" -ForegroundColor Cyan
-    & $python -m PyInstaller NetWright.spec --noconfirm --clean | Out-Null
+    & $python -m PyInstaller Jalur.spec --noconfirm --clean | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "onefile 构建失败" }
 
     Write-Host "== 2/2 目录版（onedir） ==" -ForegroundColor Cyan
-    & $python -m PyInstaller NetWright-onedir.spec --noconfirm --clean | Out-Null
+    & $python -m PyInstaller Jalur-onedir.spec --noconfirm --clean | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "onedir 构建失败" }
 }
 
-$onefile = Join-Path $root "dist\NetWright.exe"
-$onedir = Join-Path $root "dist\NetWright\NetWright.exe"
+$onefile = Join-Path $root "dist\Jalur.exe"
+$onedir = Join-Path $root "dist\Jalur\Jalur.exe"
 
 if (Test-Path $onefile) {
     "{0,-8} {1,7:N1} MB  {2}" -f "onefile", ((Get-Item $onefile).Length / 1MB), $onefile

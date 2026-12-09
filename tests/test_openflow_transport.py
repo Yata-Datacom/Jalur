@@ -16,10 +16,10 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
-from netwright.lib.inventory import Device
-from netwright.sdn.southbound import UnsupportedOperation
-from netwright.sdn.southbound.openflow import OpenFlowAdapter
-from netwright.sdn.southbound.openflow_transport import (
+from jalur.lib.inventory import Device
+from jalur.sdn.southbound import UnsupportedOperation
+from jalur.sdn.southbound.openflow import OpenFlowAdapter
+from jalur.sdn.southbound.openflow_transport import (
     OsKenTransport, TransportError, encode_barrier_request, encode_hello,
     of_port_for, parse_port_status,
 )

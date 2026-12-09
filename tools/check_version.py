@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def init_version() -> str:
-    text = open(os.path.join(ROOT, "src", "netwright", "__init__.py"),
+    text = open(os.path.join(ROOT, "src", "jalur", "__init__.py"),
                 encoding="utf-8").read()
     match = re.search(r'__version__\s*=\s*"([^"]+)"', text)
     return match.group(1) if match else "?"

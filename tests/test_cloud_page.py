@@ -21,9 +21,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.pages.cloud import CloudPage  # noqa: E402
-from netwright.sdn.cloud import CloudError, CloudNetwork  # noqa: E402
-from netwright.sdn.cloud.registry import FILENAME  # noqa: E402
+from jalur.pages.cloud import CloudPage  # noqa: E402
+from jalur.sdn.cloud import CloudError, CloudNetwork  # noqa: E402
+from jalur.sdn.cloud.registry import FILENAME  # noqa: E402
 
 
 class FakeAdapter:
@@ -42,7 +42,7 @@ class FakeAdapter:
 
 @pytest.fixture()
 def page(app):
-    import netwright.pages.cloud as mod
+    import jalur.pages.cloud as mod
     app.show("cloud")
     p = app.pages["cloud"]
     assert isinstance(p, CloudPage)
@@ -116,7 +116,7 @@ def test_remove_endpoint(app, page):
 
 
 def test_pull_lists_cloud_networks(app, page, monkeypatch):
-    import netwright.pages.cloud as mod
+    import jalur.pages.cloud as mod
     _add_endpoint(page)
     _select_first(page)
     monkeypatch.setattr(mod, "build_adapter", lambda endpoint: FakeAdapter([
@@ -134,7 +134,7 @@ def test_pull_lists_cloud_networks(app, page, monkeypatch):
 
 def test_pull_is_readonly(app, page, monkeypatch):
     """拉取只填表：不碰租户注册表，不写策略库。"""
-    import netwright.pages.cloud as mod
+    import jalur.pages.cloud as mod
     _add_endpoint(page)
     _select_first(page)
     monkeypatch.setattr(mod, "build_adapter", lambda endpoint: FakeAdapter([
@@ -149,14 +149,14 @@ def test_pull_is_readonly(app, page, monkeypatch):
 
 
 def test_compare_lists_overlap(app, page, monkeypatch):
-    import netwright.pages.cloud as mod
+    import jalur.pages.cloud as mod
     _add_endpoint(page)
     _select_first(page)
     monkeypatch.setattr(mod, "build_adapter", lambda endpoint: FakeAdapter([
         CloudNetwork(name="vpc/sub-1", cidr="10.10.0.0/24", kind="subnet"),
     ]))
     app.controller_store.tenants.add(
-        __import__("netwright.sdn.tenant", fromlist=["Tenant"]).Tenant(
+        __import__("jalur.sdn.tenant", fromlist=["Tenant"]).Tenant(
             name="acme", pools=("10.10.0.0/24",)))
     page.pull_and_compare()
     assert _drain(app, lambda: page.table_cmp.tree.get_children())
@@ -170,7 +170,7 @@ def test_compare_lists_overlap(app, page, monkeypatch):
 
 
 def test_pull_failure_is_reported(app, page, monkeypatch):
-    import netwright.pages.cloud as mod
+    import jalur.pages.cloud as mod
     _add_endpoint(page)
     _select_first(page)
     monkeypatch.setattr(mod, "build_adapter", lambda endpoint: FakeAdapter(

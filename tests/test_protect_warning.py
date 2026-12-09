@@ -10,8 +10,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from netwright.lib import secrets                       # noqa: E402
-from netwright.lib.inventory import Device, Inventory   # noqa: E402
+from jalur.lib import secrets                       # noqa: E402
+from jalur.lib.inventory import Device, Inventory   # noqa: E402
 
 
 def _plain(pwd: str) -> str:
@@ -30,26 +30,26 @@ def test_protect_roundtrip_unchanged():
 
 
 def test_plain_token_is_flagged(tmp_path):
-    inv = Inventory(str(tmp_path / "netwright_devices.json"))
+    inv = Inventory(str(tmp_path / "jalur_devices.json"))
     msg = inv._protect_warning([{"host": "192.0.2.7", "password": _plain("pw")}])
     assert "192.0.2.7" in msg
     assert "明文" in msg
 
 
 def test_encrypted_token_is_not_flagged(tmp_path):
-    inv = Inventory(str(tmp_path / "netwright_devices.json"))
+    inv = Inventory(str(tmp_path / "jalur_devices.json"))
     assert inv._protect_warning([{"host": "192.0.2.7", "password": _encrypted("pw")}]) == ""
 
 
 def test_empty_password_is_not_flagged(tmp_path):
-    inv = Inventory(str(tmp_path / "netwright_devices.json"))
+    inv = Inventory(str(tmp_path / "jalur_devices.json"))
     assert inv._protect_warning([{"host": "192.0.2.7", "password": ""}]) == ""
 
 
 def test_save_records_warning_when_downgraded(tmp_path, monkeypatch):
     """端到端：protect() 降级时，save() 必须留下可见告警。"""
     monkeypatch.setattr(secrets, "protect", lambda v: _plain(v))
-    inv = Inventory(str(tmp_path / "netwright_devices.json"))
+    inv = Inventory(str(tmp_path / "jalur_devices.json"))
     inv.add(Device(host="192.0.2.9", password="Pass@123"))
     assert inv.protect_warning
     assert "192.0.2.9" in inv.protect_warning
@@ -57,7 +57,7 @@ def test_save_records_warning_when_downgraded(tmp_path, monkeypatch):
 
 def test_save_clears_stale_warning(tmp_path, monkeypatch):
     """上一次降级留下的告警不能粘住：下一次加密成功就该清空。"""
-    inv = Inventory(str(tmp_path / "netwright_devices.json"))
+    inv = Inventory(str(tmp_path / "jalur_devices.json"))
     monkeypatch.setattr(secrets, "protect", lambda v: _plain(v))
     inv.add(Device(host="192.0.2.9", password="pw"))
     assert inv.protect_warning
