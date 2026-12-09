@@ -15,6 +15,7 @@ DEFAULTS = {
     "theme_skin": "",
     "theme_hue": "",
     "rest_port": 8899,
+    "ui_language": "zh",        # 界面语言：zh / en / ms（v4.9.0）
     "last_page": "dashboard",
     "auto_refresh": True,
     "nav_collapsed": False,

@@ -35,6 +35,7 @@ from jalur import demo as demo_mod  # noqa: E402
 from jalur.lib.controller.restapi import ControllerAPI, ControllerState  # noqa: E402
 from jalur.lib.inventory import Inventory  # noqa: E402
 from jalur.lib.migrations import ensure_current  # noqa: E402
+from jalur.i18n import LANGUAGES, i18n, tr  # noqa: E402
 from jalur.icons import ICON_SIZE, draw_icon  # noqa: E402
 from jalur.lib.settings import load_settings, save_settings  # noqa: E402
 from jalur.paths import resource_dir  # noqa: E402
@@ -115,6 +116,12 @@ class JalurApp(tk.Tk):
         theme.use_mode(self.settings.get("theme_mode", "dark"), hue, skin)
         self.settings["theme_skin"] = theme.skin
         self.settings["theme_hue"] = theme.hue
+        # 界面语言（配置损坏时退回默认语言，不让程序起不来）
+        lang = str(self.settings.get("ui_language") or "").strip().lower()
+        if lang not in LANGUAGES:
+            lang = "zh"
+        i18n.set_language(lang)
+        self.settings["ui_language"] = lang
         self.configure(bg=theme.bg)
         self.option_add("*Font", ("Microsoft YaHei UI", 10))
         setup_ttk(self)
@@ -239,6 +246,20 @@ class JalurApp(tk.Tk):
         self.mb_look["menu"] = look_menu
         self.mb_look.pack(side=tk.RIGHT, padx=(0, 6))
 
+        # 语言切换（中 / EN / MS）：换语言要重建外壳——侧栏、页面标题都是文案
+        self.mb_lang = tk.Menubutton(self.top, text=f"🌐 {i18n.label()}",
+                                     bg=theme.chrome, fg=theme.chrome_muted,
+                                     relief=tk.FLAT, activebackground=theme.chrome_alt,
+                                     activeforeground=theme.chrome_fg,
+                                     font=FONT_SMALL, cursor="hand2", bd=0)
+        lang_menu = tk.Menu(self.mb_lang, tearoff=0, font=FONT_SMALL)
+        for code, name in LANGUAGES.items():
+            mark = "●" if code == i18n.language else "○"
+            lang_menu.add_command(label=f"{mark} {name}",
+                                  command=lambda c=code: self.apply_language(c))
+        self.mb_lang["menu"] = lang_menu
+        self.mb_lang.pack(side=tk.RIGHT, padx=(0, 6))
+
         self.btn_mode = tk.Button(self.top, text=self._mode_label(), bg=theme.chrome,
                                   fg=theme.chrome_muted, relief=tk.FLAT, bd=0,
                                   activebackground=theme.chrome_alt,
@@ -319,7 +340,7 @@ class JalurApp(tk.Tk):
         pad_x = 8 if collapsed else 12
         for group, items in NAV_GROUPS:
             if not collapsed:
-                tk.Label(self.rail, text=group.upper(), bg=theme.chrome_alt,
+                tk.Label(self.rail, text=tr(group).upper(), bg=theme.chrome_alt,
                          fg=theme.chrome_muted,
                          font=("Microsoft YaHei UI", 8), anchor="w").pack(
                     fill=tk.X, padx=14, pady=(14, 4))
@@ -334,7 +355,7 @@ class JalurApp(tk.Tk):
                 draw_icon(icon_canvas, icon, theme.chrome_muted)
                 text_lbl = None
                 if not collapsed:
-                    text_lbl = tk.Label(row, text=label, bg=theme.chrome_alt,
+                    text_lbl = tk.Label(row, text=tr(label), bg=theme.chrome_alt,
                                         fg=theme.chrome_fg, anchor="w",
                                         font=("Microsoft YaHei UI", 10), pady=9)
                     text_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(2, 8))
@@ -435,6 +456,37 @@ class JalurApp(tk.Tk):
                         f"{'深色' if theme.mode == 'dark' else '浅色'}")
 
     # ══════════════════════════════════════════════════════════════════
+    # 界面语言
+    # ══════════════════════════════════════════════════════════════════
+    def apply_language(self, lang: str):
+        """切换界面语言：立刻重建外壳与当前页。
+
+        侧栏分组、页面标题、按钮文案都是语言相关的，重建最省心——
+        逐个 widget 换文案容易漏。数据、连接器、控制器状态一概不动。
+        """
+        code = i18n.set_language(lang)       # 未知语言直接抛 ValueError
+        self.settings["ui_language"] = code
+        save_settings(self.settings, BASE_DIR)
+
+        old_pages = getattr(self, "pages", {})
+        old_top = getattr(self, "top", None)
+        old_main = getattr(self, "main_frame", None)
+
+        self._build_topbar()
+        self._build_main()
+        self._paint_active()
+
+        for page in old_pages.values():
+            page.destroy()
+        if old_top is not None:
+            old_top.destroy()
+        if old_main is not None:
+            old_main.destroy()
+
+        self.show(self._active_key if self._active_key in PAGE_REGISTRY else "dashboard")
+        self.set_status(tr("界面语言已切换：{lang}", lang=i18n.label()))
+
+    # ══════════════════════════════════════════════════════════════════
     # 工作区切换
     # ══════════════════════════════════════════════════════════════════
     def show(self, key: str):
@@ -447,7 +499,7 @@ class JalurApp(tk.Tk):
             else:
                 built.place_forget()
         self._active_key = key
-        self.var_ptitle.set(PAGE_REGISTRY[key][0] if key in PAGE_REGISTRY else "")
+        self.var_ptitle.set(tr(PAGE_REGISTRY[key][0]) if key in PAGE_REGISTRY else "")
         self._paint_active()
         hook = PAGE_REFRESH.get(key)
         if hook and hasattr(page, hook):
@@ -457,7 +509,7 @@ class JalurApp(tk.Tk):
                 pass
         if hasattr(page, "on_show"):
             page.on_show()
-        self.set_status("就绪")
+        self.set_status(tr("就绪"))
 
     def clear_demo_data(self) -> int:
         """清除演示设备/链路并同步图与页面（载入与清除成对出现）。"""
