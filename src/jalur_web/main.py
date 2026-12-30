@@ -13,9 +13,12 @@ import os
 from contextlib import asynccontextmanager
 from typing import Optional
 
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, Depends, status, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 
@@ -223,9 +226,17 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
+# Web 控制台静态目录（仓库根/web_frontend；安装包内不存在时回退 JSON 信息）
+_WEB_CONSOLE_DIR = Path(__file__).resolve().parents[2] / "web_frontend"
+
+
 @app.get("/")
 async def root():
-    """根路径：API 信息。"""
+    """根路径：有控制台前端时返回 SPA 外壳（单进程模型，参照 netinspectd），
+    否则返回 API 信息 JSON。"""
+    index = _WEB_CONSOLE_DIR / "index.html"
+    if index.is_file():
+        return FileResponse(str(index), media_type="text/html")
     return {
         "name": "Jalur SDN Controller API",
         "version": "4.9.0",
@@ -233,6 +244,13 @@ async def root():
         "health": "/api/v2/health",
         "auth": "/api/v2/auth/token",
     }
+
+
+# 静态资源兜底挂载（放在所有显式路由之后：/api/*、/ws/*、/docs 优先匹配）。
+# index.html 引用绝对路径 /css/*、/js/*，故直接挂目录根本身。
+if _WEB_CONSOLE_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(_WEB_CONSOLE_DIR), html=True),
+              name="web-console")
 
 
 if __name__ == "__main__":

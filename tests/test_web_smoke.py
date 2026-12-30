@@ -8,7 +8,7 @@ import tempfile
 import pytest
 
 # JWT / secret 必须在 import jalur_web.auth 之前就位
-os.environ.setdefault("JALUR_SECRET_KEY", "test-secret-for-unit-tests-only")
+os.environ.setdefault("JALUR_SECRET_KEY", "test-secret-for-unit-tests-only!")  # ≥32 字节（HS256 要求）
 os.environ.setdefault("JALUR_ADMIN_TOKEN", "test-admin-token")
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -133,3 +133,27 @@ def test_full_flow_with_token(client):
     # 坏 token → 401
     r = client.get("/api/v2/devices", headers={"Authorization": "Bearer garbage"})
     assert r.status_code == 401
+
+
+# ── 单进程控制台（参照 netinspectd：同进程提供 SPA 外壳 + 静态资源）──
+
+def test_root_serves_web_console(client):
+    """GET / 返回 web_frontend 控制台 HTML（仓库内有前端时）。"""
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "<html" in r.text.lower()
+
+
+def test_static_assets_served(client):
+    """控制台静态资源（/js/*、/css/*）由同一进程提供。"""
+    assert client.get("/js/api.js").status_code == 200
+    assert client.get("/css/style.css").status_code == 200
+
+
+def test_short_secret_key_rejected(monkeypatch):
+    """HS256 要求密钥 ≥32 字节：短密钥拒绝签发/验证（修 PyJWT InsecureKeyLength 告警）。"""
+    from jalur_web import auth
+    monkeypatch.setenv("JALUR_SECRET_KEY", "too-short-key")  # 13 字节
+    with pytest.raises(RuntimeError):
+        auth._secret_key()

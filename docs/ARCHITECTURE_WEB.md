@@ -119,8 +119,8 @@ WS `/ws/events?token=` 同样校验。
 | GET `/api/v2/system/*` | 系统信息（295 行路由，含备份/漂移等运维面） | ✅ |
 | GET `/api/v2/events` | 事件历史（WS 的 REST 兜底） | ✅ |
 | WS `/ws/events` | 实时事件推送 | ✅ |
-| GET `/`（静态控制台） | 同进程挂载 `web_frontend/` | 🔜 阶段 3 |
-| 凭据只写红线 | 设备口令 POST 只进、GET 脱敏 | 🔜 阶段 3 复核 |
+| GET `/`（静态控制台） | 同进程挂载 `web_frontend/`（SPA 外壳 + /js、/css 静态兜底） | ✅ |
+| 凭据只写红线 | 设备口令 POST 只进、GET 返回不含 password | ✅ 已复核 |
 
 ---
 
@@ -131,7 +131,7 @@ WS `/ws/events?token=` 同样校验。
 | 0 | 基线：现有 pytest 全绿（516+ passed） | ✅ 已验证 |
 | 1 | 方案文档（本文档）入 docs/ | ✅ 本提交 |
 | 2 | 后端：FastAPI + 服务层 + JWT + WS 桥 + 路由；核心侧持久化/监听清理 | ✅ 已有实现，本分支收编 + 补测试 |
-| 3 | 前端：五页控制台收编；**新增**：同进程静态挂载（学 netinspectd `GET /`）、凭据脱敏复核、JWT 密钥长度告警修复（当前 31 字节 < 32 字节推荐值） | 🔜 本分支内 |
+| 3 | 前端：五页控制台收编；**新增**：同进程静态挂载（学 netinspectd `GET /`，`/` 返回 SPA 外壳 + `/js/*`、`/css/*` 兜底挂载）、凭据脱敏复核（✅ `list_devices`/`get_device` 返回不含 password，POST 只进、落盘 `secrets.protect`）、JWT 密钥长度加固（`_secret_key` 强制 ≥32 字节，修 PyJWT InsecureKeyLength 告警） | ✅ 本分支内（2026-12-30） |
 | 4 | 前端页面补齐：inspection、backup、inventory（对齐 tkinter 页面优先级 P1） | 🔜 后续 PR |
 | 5 | 生产化：nginx/docker-compose 复核、CI 加 web 测试、文档（部署指南） | 🔜 后续 PR |
 
@@ -149,5 +149,5 @@ WS `/ws/events?token=` 同样校验。
 ## 8. 风险
 
 1. **双前端并存期的行为漂移**（桌面 vs web 对同一 store 的写冲突）—— 靠 store 单写入口约束，阶段 4 前不放开并发写页面；
-2. **JWT 密钥长度**：当前开发密钥 <32 字节触发 PyJWT 告警 —— 阶段 3 修复（启动时强制长度或自动生成）；
+2. **JWT 密钥长度**：已修复（阶段 3）——`_secret_key` 强制 ≥32 字节并给出明确报错；测试密钥同步加长；
 3. **生产暴露面**：默认只绑 127.0.0.1（学 netinspectd），非回环必须带 token —— 阶段 5 复核。

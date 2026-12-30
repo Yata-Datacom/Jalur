@@ -27,6 +27,11 @@ def _secret_key() -> str:
         raise RuntimeError(
             "未设置 JALUR_SECRET_KEY：请生成强随机密钥并写入环境变量"
             "（例：python -c \"import secrets; print(secrets.token_hex(32))\"）")
+    if len(key.encode("utf-8")) < 32:
+        # HS256 要求密钥不少於 256 bit（RFC 7518 §3.2）；短密钥 PyJWT 会告警且强度不足
+        raise RuntimeError(
+            "JALUR_SECRET_KEY 强度不足：HS256 要求密钥至少 32 字节"
+            "（例：python -c \"import secrets; print(secrets.token_hex(32))\"）")
     return key
 
 
