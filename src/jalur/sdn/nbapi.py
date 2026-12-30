@@ -97,24 +97,34 @@ def _intent_action(store, body: dict, action: str) -> tuple[int, dict]:
     run_ids = body.get("run_ids")
     if not isinstance(run_ids, list) or not run_ids:
         return 400, {"ok": False, "message": "缺少 run_ids"}
-    results = []
-    for run_id in run_ids:
-        run = store.lifecycle.get(str(run_id))
-        if run is None:
-            results.append({"run": run_id, "ok": False, "message": "找不到该运行记录"})
-            continue
-        try:
-            if action == "deploy":
-                outcome = store.lifecycle.deploy(run)
-            elif action == "verify":
-                outcome = store.lifecycle.verify(run)
-            else:
-                outcome = store.lifecycle.rollback(run)
-        except Exception as exc:      # noqa: BLE001
-            outcome = {"ok": False, "error": str(exc)}
-        results.append({"run": run_id, "state": run.state, **outcome})
-    ok = all(item.get("ok") for item in results)
-    return (200 if ok else 422), {"ok": ok, "results": results}
+
+    tasks = getattr(store, "tasks", None)
+    if tasks is None:
+        return 503, {"ok": False, "message": "任务管理器未初始化"}
+
+    def _run_batch(run_ids: list, action: str) -> dict:
+        results = []
+        for run_id in run_ids:
+            run = store.lifecycle.get(str(run_id))
+            if run is None:
+                results.append({"run": run_id, "ok": False, "message": "找不到该运行记录"})
+                continue
+            try:
+                if action == "deploy":
+                    outcome = store.lifecycle.deploy(run)
+                elif action == "verify":
+                    outcome = store.lifecycle.verify(run)
+                else:
+                    outcome = store.lifecycle.rollback(run)
+            except Exception as exc:      # noqa: BLE001
+                outcome = {"ok": False, "error": str(exc)}
+            results.append({"run": run_id, "state": run.state, **outcome})
+        ok = all(item.get("ok") for item in results)
+        return {"results": results, "ok": ok}
+
+    task_id = tasks.submit(f"intent.{action}", _run_batch, list(run_ids), action)
+    return 202, {"ok": True, "task_id": task_id,
+                 "message": f"已提交 {len(run_ids)} 条运行记录的处理任务"}
 
 
 def _tenant_route(store, method: str, route: str, body: dict) -> tuple[int, dict]:
@@ -325,6 +335,16 @@ def dispatch(store, method: str, path: str, body: dict | None = None,
     R6：只读 token 只能 GET（写操作 403），无效 token 401；
     每次调用（含被拒的）都写一条来源审计（IP + token label）。
     """
+    try:
+        return _dispatch_inner(store, method, path, body, headers, client)
+    except Exception as exc:      # noqa: BLE001  路由 bug / 未预期异常 → 500
+        _audit_request(method or "GET", path or "-", client, "", str(exc), denied=False)
+        return 500, {"ok": False, "message": f"内部错误：{type(exc).__name__}: {exc}"}
+
+
+def _dispatch_inner(store, method: str, path: str, body: dict | None = None,
+                    headers: dict | None = None, client: str = "") -> tuple[int, dict]:
+    """dispatch 的内部实现（被全局 try/except 包裹）。"""
     parsed = urlparse(path)
     route = parsed.path.rstrip("/") or "/"
     query = parse_qs(parsed.query)

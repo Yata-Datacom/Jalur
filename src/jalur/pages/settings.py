@@ -206,8 +206,8 @@ class SettingsPage(Page):
             self._token_rows.append(token)
             masked = f"{token[:4]}••••••••{token[-4:]}" if len(token) > 8 else "••••••"
             scope_text = tr("只读") if info["scope"] == "read" else tr("可写")
-            self.token_list.insert(
-                tk.END, f"{info['label'] or '未命名'} · {scope_text} · {masked}")
+            label = info['label'] or tr("未命名")
+            self.token_list.insert(tk.END, trf("{0} · {1} · {2}", label, scope_text, masked))
         self.var_token_note.set(
             trf("共 {0} 个 token；调用来源（IP + label）见事件页「下发审计」", len(self._token_rows)))
 

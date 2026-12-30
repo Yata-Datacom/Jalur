@@ -144,6 +144,12 @@ def test_catalog_adopt_creates_lifecycle_runs(app):
     assert runs[-1].state == "compiled"
     assert "vlan 321" in " ".join(runs[-1].policy.commands)
     assert runs[-1].policy.intent_key == "catalog:vlan_add"
+    # P0 修复验证：catalog 意图应有反向命令（undo vlan 321），不再 rollback_blocked
+    assert runs[-1].can_rollback, "目录意图应可回滚"
+    assert any("undo vlan 321" in c for c in runs[-1].reverse), \
+        f"反向命令应含 undo vlan 321，实际：{runs[-1].reverse}"
+
+
 def test_health_card_renders_metrics(app):
     """展示逻辑直接测：异步线程在 pytest 里没有 mainloop，无法走 after 回主线程。"""
     page = app.pages["ops"]

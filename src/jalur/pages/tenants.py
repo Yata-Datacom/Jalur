@@ -12,7 +12,7 @@ REST 早就有了 /api/v2/tenants 与 /api/v2/fabric，但界面里看不见—�
 缺参数就报错不猜默认值；做不到就明说。
 """
 from __future__ import annotations
-from jalur.i18n import tr, trf
+from jalur.i18n import tr
 
 import tkinter as tk
 from tkinter import messagebox

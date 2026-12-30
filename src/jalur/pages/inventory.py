@@ -480,7 +480,8 @@ class InventoryPage(Page):
         lines = []
         for name, success, detail, was_changed in results:
             if success:
-                lines.append(f"✓ {name}: {'已更新' if was_changed else '无变化'}（{detail}）")
+                status = tr("已更新") if was_changed else tr("无变化")
+                lines.append(trf("✓ {0}: {1}（{2}）", name, status, detail))
             else:
                 lines.append(f"✖ {name}: {detail}")
         messagebox.showinfo(tr("配置备份结果"),

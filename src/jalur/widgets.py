@@ -9,7 +9,7 @@
   EmptyState   空状态占位
 """
 from __future__ import annotations
-from jalur.i18n import tr, trf
+from jalur.i18n import tr
 
 import contextlib
 import os

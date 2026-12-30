@@ -611,8 +611,9 @@ class ControllerPage(Page):
         self._runs_refresh()
         ok = result.get("ok")
         state = self.STATE_TEXT.get(self._selected_run().state if self._selected_run() else "", "?")
-        self.app.set_status(f"{action} {'完成' if ok else '失败'} · {state}")
-        toast(self.app, f"{action} {'成功' if ok else '失败'}：{state}",
+        status = tr("完成") if ok else tr("失败")
+        self.app.set_status(trf("{0} {1} · {2}", action, status, state))
+        toast(self.app, trf("{0} {1}：{2}", action, tr("成功") if ok else tr("失败"), state),
               "ok" if ok else "err")
         if not ok and result.get("error"):
             messagebox.showwarning(trf("{0} 失败", action), str(result["error"])[:500])

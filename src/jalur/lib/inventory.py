@@ -236,11 +236,25 @@ class Inventory:
         try:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
+            skipped_devices = []  # 记录跳过的设备（DPAPI 不可用等）
             for d in data.get("devices", []):
                 try:
                     self.devices.append(Device.from_storage(d))
+                except ValueError as e:
+                    # DPAPI 凭据在非 Windows 上无法解密——记录但继续
+                    skipped_devices.append((d.get("host", "?"), str(e)))
+                    continue
                 except Exception:
                     continue  # noqa: S112  单条坏数据跳过，不中断导入
+            if skipped_devices:
+                # 保存告警信息供 UI 展示（用户知道哪些设备密码没加载）
+                self.protect_warning = (
+                    f"{len(skipped_devices)} 台设备凭据无法解密"
+                    f"（{', '.join(h for h, _ in skipped_devices[:3])}...）"
+                    if len(skipped_devices) > 3 else
+                    f"{len(skipped_devices)} 台设备凭据无法解密："
+                    + ", ".join(f"{h}({e})" for h, e in skipped_devices)
+                )
             for lk in data.get("links", []):
                 try:
                     self.links.append(LedgerLink(

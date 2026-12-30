@@ -31,6 +31,26 @@ def next_policy_id(prefix: str = "pol") -> str:
     return f"{prefix}-{next(_IDS):04d}"
 
 
+def advance_id_counter(run_id: str) -> None:
+    """把计数器推进到 run_id 之后（store.load 恢复档案时用）。
+
+    run_id 形如 "pol-0007" / "tpl-0012"：取数字部分，若大于当前计数
+    则快进。这样恢复历史档案后新生成的 id 不会与已占用的撞车。
+    """
+    import re
+    match = re.fullmatch(r"[a-zA-Z]+-(\d+)", run_id or "")
+    if not match:
+        return
+    number = int(match.group(1))
+    # count 对象没有"跳到 N"的原子操作：消耗掉中间的值即可
+    # （next() 每次 +1，快进到大数不会溢出——Python int 任意精度）
+    global _IDS
+    while True:
+        current = next(_IDS)
+        if current >= number:
+            break
+
+
 @dataclass(frozen=True)
 class Policy:
     """一条针对单台设备的编译结果。"""
@@ -55,6 +75,23 @@ class Policy:
                 "flows": list(self.flows),
                 "created": self.created,
                 "time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.created))}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Policy:
+        """从持久化数据重建 Policy（用于 store.load 恢复运行档案）。"""
+        return cls(
+            id=data.get("id", ""),
+            intent_key=data.get("intent_key", ""),
+            intent_title=data.get("intent_title", ""),
+            params=data.get("params") or {},
+            device=data.get("device", ""),
+            host=data.get("host", ""),
+            vendor=data.get("vendor", ""),
+            commands=tuple(data.get("commands") or ()),
+            risk=data.get("risk", "low"),
+            flows=tuple(data.get("flows") or ()),
+            created=data.get("created", time.time()),
+        )
 
 
 @dataclass

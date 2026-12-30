@@ -145,6 +145,12 @@ class JalurApp(tk.Tk):
             backups=ConfigBackup(backup_base, self.event_bus,
                                  keep=int(self.settings.get("backup_keep", DEFAULT_KEEP)),
                                  device_keep=self.settings.get("backup_keep_device")))
+        # 恢复上次保存的控制器状态（拓扑/租户/运行档案）；失败不阻塞启动
+        try:
+            if self.controller_store.load(BASE_DIR):
+                log.info("控制器状态已恢复：%s", os.path.join(BASE_DIR, "jalur_controller.json"))
+        except Exception:
+            log.exception("控制器状态恢复失败（使用空状态启动）")
         save_settings(self.settings, BASE_DIR)
         # 数据目录：REST 侧写云侧端点配置时要知道往哪儿落盘
         self.controller_store.base_dir = BASE_DIR
@@ -168,7 +174,7 @@ class JalurApp(tk.Tk):
         self._schedule_auto_refresh()
         self._schedule_ui_drain()
         self.event_bus.publish("controller.started",
-                               trf("控制器已启动 · REST v2 就绪于 127.0.0.1:{0}", self.controller_api.port),
+                               trf("控制器已启动（REST 待手动开启，端口 {0}）", self.controller_api.port),
                                source="app", version=__version__)
 
     # ══════════════════════════════════════════════════════════════════
@@ -682,10 +688,17 @@ class JalurApp(tk.Tk):
             self.controller_api.stop()
         except Exception:
             pass
+        # 停掉 syslog / SNMP trap 监听（UDP 端口及时释放）
         try:
-            self.controller_store.save(BASE_DIR)
+            self.controller_store.stop_listeners()
         except Exception:
             pass
+        # 保存控制器状态；失败时记日志（不静默吞掉，也不弹窗打断退出流程）
+        try:
+            if not self.controller_store.save(BASE_DIR):
+                log.warning("控制器状态保存失败（磁盘/权限问题？）")
+        except Exception:
+            log.exception("控制器状态保存异常")
         self.settings["last_page"] = getattr(self, "_active_key", "dashboard")
         save_settings(self.settings, BASE_DIR)
         self.destroy()

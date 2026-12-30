@@ -14,7 +14,7 @@ REST 早就有了 /api/v2/cloud/*，但界面里看不见——"云网融合"如
   * 预演/比对不改任何状态。
 """
 from __future__ import annotations
-from jalur.i18n import tr, trf
+from jalur.i18n import tr
 
 import threading
 import tkinter as tk

@@ -131,6 +131,42 @@ def _collect_fstrings(tree: ast.AST, source: str) -> list:
     return out
 
 
+def _warn_fstrings_with_chinese_in_args(tree: ast.AST, source: str) -> list:
+    """警告：f-string 的模板无中文，但表达式参数里有中文字符串字面量。
+
+    这类 f-string 无法自动包成 tr()/trf()（中文在表达式里，不在模板里），
+    需要人工重构成先翻译再拼接的形式。例如::
+
+        # 现状（工具报警告）
+        toast(self.app, f"{action} {'完成' if ok else '失败'}：{state}")
+
+        # 应改成
+        status = tr("完成") if ok else tr("失败")
+        toast(self.app, trf("{0} {1}：{2}", action, status, state))
+    """
+    out = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.JoinedStr):
+            continue
+        template = ""
+        has_chinese_in_args = False
+        for part in node.values:
+            if isinstance(part, ast.Constant) and isinstance(part.value, str):
+                template += part.value
+            elif isinstance(part, ast.FormattedValue):
+                # 检查表达式里是否有中文字符串字面量
+                for sub in ast.walk(part.value):
+                    if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                        if _is_chinese(sub.value):
+                            has_chinese_in_args = True
+                            break
+                if has_chinese_in_args:
+                    break
+        if has_chinese_in_args and not _is_chinese(template):
+            out.append((node.lineno, template))
+    return out
+
+
 def _ensure_import(text: str) -> str:
     if "from jalur.i18n import" in text:
         return text
@@ -192,6 +228,18 @@ def process(path: str, fix: bool) -> list:
     known = _known_keys()
     plain = [(n, v) for n, v in plain if v not in known]
     fstrings = [(n, t, a) for n, t, a in fstrings if t not in known]
+
+    # 警告：f-string 模板无中文但表达式参数里有中文字面量（无法自动修复）
+    warnings = _warn_fstrings_with_chinese_in_args(tree, source)
+    if warnings and not fix:
+        for lineno, template in warnings:
+            # Windows 控制台可能是 GBK，用 buffer.write + errors='ignore' 避免崩溃
+            msg = "  %s:%d [WARN] f-string has Chinese in expression, needs manual refactor: %s\n" % \
+                  (os.path.relpath(path, ROOT), lineno, template[:60])
+            try:
+                sys.stdout.write(msg)
+            except UnicodeEncodeError:
+                sys.stdout.buffer.write(msg.encode('utf-8', errors='ignore'))
 
     if not fix:
         return [v for _n, v in plain] + [t for _n, t, _a in fstrings]

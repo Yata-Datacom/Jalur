@@ -191,10 +191,20 @@ def test_nbapi_intent_plan_and_deploy(tmp_path):
 
     status, body = nbapi.dispatch(store, "POST", "/api/v2/intents/deploy",
                                   {"run_ids": [run_id]}, headers=headers)
-    assert status == 200 and body["ok"]
+    assert status == 202 and body["ok"]
+    task_id = body["task_id"]
+    result = store.tasks.wait(task_id, timeout=5.0)
+    assert result and result["state"] == "done"
+    assert result["result"]["results"][0]["ok"] is True
+
     status, body = nbapi.dispatch(store, "POST", "/api/v2/intents/verify",
                                   {"run_ids": [run_id]}, headers=headers)
-    assert status == 200 and body["ok"]
+    assert status == 202 and body["ok"]
+    task_id = body["task_id"]
+    result = store.tasks.wait(task_id, timeout=5.0)
+    assert result and result["state"] == "done"
+    assert result["result"]["results"][0]["ok"] is True
+
     status, body = nbapi.dispatch(store, "GET", "/api/v2/intents/runs", headers=headers)
     assert status == 200 and body["runs"][0]["state"] == "verified"
 
@@ -209,11 +219,20 @@ def test_nbapi_intent_rollback_blocked(tmp_path):
     run_id = body["runs"][0]["id"]
     adapter = FakeAdapter()
     store.registry.for_device = lambda _device: adapter
-    nbapi.dispatch(store, "POST", "/api/v2/intents/deploy", {"run_ids": [run_id]},
+    status, body = nbapi.dispatch(store, "POST", "/api/v2/intents/deploy", {"run_ids": [run_id]},
                    headers=headers)
+    assert status == 202
+    task_id = body["task_id"]
+    result = store.tasks.wait(task_id, timeout=5.0)
+    assert result and result["state"] == "done"
+
     status, body = nbapi.dispatch(store, "POST", "/api/v2/intents/rollback",
                                   {"run_ids": [run_id]}, headers=headers)
-    assert status == 422 and body["results"][0]["blocked"] is True
+    assert status == 202 and body["ok"]
+    task_id = body["task_id"]
+    result = store.tasks.wait(task_id, timeout=5.0)
+    assert result and result["state"] == "done"
+    assert result["result"]["results"][0]["blocked"] is True
 
 
 def test_nbapi_intent_plan_validation(tmp_path):

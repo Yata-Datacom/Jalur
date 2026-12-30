@@ -32,6 +32,20 @@ def reverse_commands(intent_key: str, params: dict, vendor: str) -> tuple[list[s
     """为一条意图生成反向命令。未知意图一律返回不可回滚。"""
     undo = VENDOR_UNDO.get(vendor)
 
+    # 意图目录（catalog:*）的反向命令由 catalog.build_commands 生成，
+    # 这里只做转发——避免两处维护同一套 undo/no 逻辑。
+    if intent_key.startswith("catalog:"):
+        from .catalog import build_commands
+        key = intent_key.split(":", 1)[1]
+        try:
+            plan = build_commands(key, params, vendor)
+        except ValueError as exc:
+            return [], f"意图目录参数有误：{exc}"
+        reverse = plan.get("reverse") or []
+        if not reverse:
+            return [], "该目录意图没有安全的反向命令（原状态未知），请人工处置"
+        return list(reverse), f"撤销目录意图 {key} 的变更"
+
     if intent_key == "vlan_deploy":
         ids = _vlan_ids(params)
         if not ids:
