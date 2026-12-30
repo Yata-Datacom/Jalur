@@ -14,7 +14,7 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 <a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/Jalur/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-584%20passed-8FBCBB?style=for-the-badge" alt="584 tests" />
+<img src="https://img.shields.io/badge/tests-604%20passed-8FBCBB?style=for-the-badge" alt="604 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
@@ -151,7 +151,7 @@ pip install -e .          # then start with: jalur
 | **CLI (SSH/Telnet)** | ✅ fully implemented | reuses `lib/ssh_client`: paging disabled, Telnet IAC stripped, echo trimmed |
 | **RESTCONF** | ✅ fully implemented | GET/PATCH/POST/DELETE + Basic Auth, configurable TLS, aimed at SONiC / cloud-network gear |
 | **NETCONF** | ✅ implemented (needs `ncclient`) | get-config / edit-config / commit / discard; sessions are injectable for offline tests |
-| **OpenFlow 1.3** | 🟡 partial | flow validation + `flow_mod` byte encoding (dry-run shows hex); TCP channel/handshake not implemented |
+| **OpenFlow 1.3** | 🟡 partial | flow validation + `flow_mod` byte encoding (dry-run shows hex); optional TCP channel (install `os-ken` for real push) |
 
 > Hard rule of the skeleton: **when it cannot do something it raises `UnsupportedOperation` on the spot** —
 > it never returns an empty result and lets the caller believe the deploy succeeded.
@@ -227,7 +227,7 @@ Jalur/
 │  ├─ lib/                      # pure logic: inventory, inspection, generation, math, intent, topology parsing
 │  └─ pages/                    # 12 workspace pages + onboarding + settings
 ├─ templates/                   # 116 config templates + library.json
-├─ tests/                       # 396 pytest cases (incl. GUI smoke)
+├─ tests/                       # 604 pytest cases (incl. GUI smoke)
 ├─ docs/                        # user guide + startup benchmark + sample ledger + screenshots
 └─ tools/                       # icon generation, template import, startup benchmark (bench_startup)
 ```
@@ -240,7 +240,7 @@ Jalur/
 python -m venv .venv
 .venv/Scripts/pip install -e ".[dev]"     # Windows; use .venv/bin/pip on Linux/macOS
 
-pytest tests/ -v                          # 396 cases, incl. GUI smoke (auto-skipped without a display)
+pytest tests/ -v                          # 604 cases, incl. GUI smoke (auto-skipped without a display)
 ruff check src tests main.py              # core lint rules
 python tools/make_icon.py                 # regenerate the icon
 ```
@@ -280,7 +280,7 @@ pages only assemble; colours and spacing must come from `theme.py` tokens.
 
 | Concern | Approach |
 |---|---|
-| Tests | `pytest` (396 cases, GUI smoke auto-skipped without a display); CI runs two OSes × two Pythons |
+| Tests | `pytest` (604 cases, GUI smoke auto-skipped without a display); CI runs two OSes × two Pythons |
 | Lint | `ruff check src tests main.py tools` |
 | Version consistency | `tools/check_version.py` (`__init__` / `pyproject` / top of `CHANGELOG`) |
 | Doc health | `tools/check_links.py` (no dead relative links) + README size guard |

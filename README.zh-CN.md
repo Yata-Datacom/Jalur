@@ -14,7 +14,7 @@
 <a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/Jalur/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
 <img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-584%20passed-8FBCBB?style=for-the-badge" alt="584 tests" />
+<img src="https://img.shields.io/badge/tests-604%20passed-8FBCBB?style=for-the-badge" alt="604 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
@@ -150,7 +150,7 @@ pip install -e .          # 之后直接用 jalur 启动
 | **CLI（SSH/Telnet）** | ✅ 完整实装 | 复用 `lib/ssh_client`：自动关分页、剥 Telnet IAC、裁剪回显 |
 | **RESTCONF** | ✅ 完整实装 | GET/PATCH/POST/DELETE + Basic Auth，TLS 可配，面向 SONiC/云网设备 |
 | **NETCONF** | ✅ 实装（需 `ncclient`） | get-config / edit-config / commit / discard；会话可注入，便于离线测试 |
-| **OpenFlow 1.3** | 🟡 半实装 | 流表校验 + `flow_mod` 字节编码（可 dry-run 看 hex）；TCP 通道/握手未实装 |
+| **OpenFlow 1.3** | 🟡 半实装 | 流表校验 + `flow_mod` 字节编码（可 dry-run 看 hex）；可选 TCP 通道（装 `os-ken` 才真实下发） |
 
 > 骨架的硬约定：**做不了就当场抛 `UnsupportedOperation`**，不返回空结果让上层误判"下发成功"。
 
@@ -225,7 +225,7 @@ Jalur/
 │  ├─ lib/                      # 纯逻辑：清单、巡检、生成、计算、意图、拓扑解析
 │  └─ pages/                    # 12 个工作区页面 + 新手引导 + 设置
 ├─ templates/                   # 116 个配置模板 + library.json
-├─ tests/                       # 396 项 pytest（含 GUI 冒烟）
+├─ tests/                       # 604 项 pytest（含 GUI 冒烟）
 ├─ docs/                        # 用户指南 + 启动基准 + 示例台账 + 截图
 └─ tools/                       # 图标生成、模板导入、启动基准（bench_startup）
 ```
@@ -238,7 +238,7 @@ Jalur/
 python -m venv .venv
 .venv/Scripts/pip install -e ".[dev]"     # Windows；Linux/macOS 用 .venv/bin/pip
 
-pytest tests/ -v                          # 396 项，含 GUI 冒烟（无显示环境自动跳过）
+pytest tests/ -v                          # 604 项，含 GUI 冒烟（无显示环境自动跳过）
 ruff check src tests main.py              # 核心规则 lint
 python tools/make_icon.py                 # 重新生成图标
 ```
@@ -278,7 +278,7 @@ powershell -ExecutionPolicy Bypass -File tools\build_all.ps1 -NoBuild   # 只报
 
 | 关注点 | 做法 |
 |---|---|
-| 测试 | `pytest`（396 项，GUI 无显示环境自动跳过）；CI 双平台 × 双 Python |
+| 测试 | `pytest`（604 项，GUI 无显示环境自动跳过）；CI 双平台 × 双 Python |
 | 静态检查 | `ruff check src tests main.py tools` |
 | 版本一致 | `tools/check_version.py`（`__init__` / `pyproject` / `CHANGELOG` 顶部） |
 | 文档健康 | `tools/check_links.py`（相对链接无死链）+ README 体积守卫 |
