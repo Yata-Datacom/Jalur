@@ -1,5 +1,7 @@
 <div align="center">
 
+![CI](https://github.com/Yata-Datacom/Jalur/actions/workflows/ci.yml/badge.svg)
+
 <img src="assets/logo.png" width="96" alt="Jalur" />
 
 # Jalur · 网络工匠
