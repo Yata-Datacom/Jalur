@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jalur SDN Controller</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>Jalur</h1>
+                <p>SDN Controller</p>
+            </div>
+            <nav class="nav">
+                <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                    <span class="icon">📊</span>
+                    <span class="text">总览</span>
+                </a>
+                <a href="#devices" class="nav-item" data-page="devices">
+                    <span class="icon">🖥️</span>
+                    <span class="text">设备管理</span>
+                </a>
+                <a href="#topology" class="nav-item" data-page="topology">
+                    <span class="icon">🕸️</span>
+                    <span class="text">拓扑</span>
+                </a>
+                <a href="#intents" class="nav-item" data-page="intents">
+                    <span class="icon">🎯</span>
+                    <span class="text">意图下发</span>
+                </a>
+                <a href="#events" class="nav-item" data-page="events">
+                    <span class="icon">📜</span>
+                    <span class="text">事件日志</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <span id="user-info"></span>
+                <span id="app-version" class="text-secondary" style="font-size: 11px;"></span>
+                <button class="btn btn-sm" id="btn-logout">退出</button>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <header class="header">
+                <h2 id="page-title">总览</h2>
+                <div class="header-actions">
+                    <span class="status-badge" id="api-status">API: 连接中...</span>
+                </div>
+            </header>
+
+            <div class="content" id="content">
+                <!-- 动态内容将在这里加载 -->
+                <div class="loading">加载中...</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 登录遮罩：未登录时显示 -->
+    <div id="login-overlay" class="login-overlay" style="display: none;">
+        <div class="login-card">
+            <h1>Jalur</h1>
+            <p class="login-subtitle">SDN Controller 登录</p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-username">用户名</label>
+                    <input type="text" id="login-username" required autocomplete="username" placeholder="admin">
+                </div>
+                <div class="form-group">
+                    <label for="login-admin-token">管理口令</label>
+                    <input type="password" id="login-admin-token" required autocomplete="current-password" placeholder="JALUR_ADMIN_TOKEN">
+                </div>
+                <div class="form-error" id="login-error" style="display: none;"></div>
+                <button type="submit" class="btn btn-primary btn-block" id="login-submit">登录</button>
+            </form>
+            <p class="login-hint">口令来自服务端环境变量 JALUR_ADMIN_TOKEN</p>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/topology.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
