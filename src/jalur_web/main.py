@@ -258,6 +258,7 @@ if __name__ == "__main__":
     uvicorn.run(
         "jalur_web.main:app",
         host=os.environ.get("JALUR_HOST", "127.0.0.1"),
-        port=int(os.environ.get("JALUR_PORT", "8000")),
+        # 端口：JALUR_PORT 优先，其次 .env.example 文档的 API_PORT，默认 8000
+        port=int(os.environ.get("JALUR_PORT") or os.environ.get("API_PORT") or "8000"),
         log_level="info",
     )
