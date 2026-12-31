@@ -283,9 +283,9 @@ class JalurApp {
                     <div class="card-header">快捷操作</div>
                     <div class="quick-actions">
                         <button class="btn btn-primary" onclick="app.navigateTo('devices'); setTimeout(() => app.showAddDeviceForm(), 100);">+ 添加设备</button>
-                        <button class="btn" onclick="app.navigateTo('topology'); setTimeout(() => app.syncTopology(), 100);">🔄 同步拓扑</button>
-                        <button class="btn" onclick="app.navigateTo('intents');">🎯 意图下发</button>
-                        <a class="btn" href="/docs" target="_blank">📖 API 文档</a>
+                        <button class="btn" onclick="app.navigateTo('topology'); setTimeout(() => app.syncTopology(), 100);"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 4v5h-5" /></svg>同步拓扑</button>
+                        <button class="btn" onclick="app.navigateTo('intents');"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="2.8" /><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5" /></svg>意图下发</button>
+                        <a class="btn" href="/docs" target="_blank"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z" /><path d="M9 8.5h6M9 12h6" /></svg>API 文档</a>
                     </div>
                 </div>
             `;
@@ -390,12 +390,14 @@ class JalurApp {
                         <div class="loading">加载中...</div>
                     </div>
                     <div style="margin-top: 10px; color: var(--text-secondary); font-size: 12px;">
-                        💡 提示：鼠标滚轮缩放，拖拽平移 | 节点数：${data.nodes?.length || 0}，链路数：${data.edges?.length || 0}
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.8h.01" /></svg>提示：鼠标滚轮缩放，拖拽平移 | 节点数：${data.nodes?.length || 0}，链路数：${data.edges?.length || 0}
                     </div>
                 </div>
             `;
 
-            // 初始化拓扑可视化
+            // 初始化拓扑可视化（先清掉占位的“加载中”）
+            const placeholder = container.querySelector('#topology-graph .loading');
+            if (placeholder) placeholder.remove();
             this.topologyViz = new TopologyVisualizer('topology-graph');
             this.topologyViz.setData(data.nodes, data.edges);
 
@@ -534,7 +536,7 @@ class JalurApp {
             <div class="modal-card" style="max-width: 520px;">
                 <h3>预演：${esc(intent.name)}</h3>
                 <p class="text-secondary" style="margin: 0 0 16px;">${esc(intent.description)}</p>
-                ${!deployable ? '<p class="text-secondary" style="font-size:12px;margin:0 0 12px;">⚠️ 此意图仅支持预览，不支持直接下发</p>' : ''}
+                ${!deployable ? '<p class="text-secondary" style="font-size:12px;margin:0 0 12px;"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5 21 19.5H3z" /><path d="M12 10v4.2M12 17h.01" /></svg>此意图仅支持预览，不支持直接下发</p>' : ''}
                 <form id="plan-form">
                     ${paramFields}
                     <div class="form-group">
@@ -768,14 +770,8 @@ class JalurApp {
     async loadEventHistory() {
         const eventList = document.getElementById('event-list');
         try {
-            // 调用后端 API 获取历史事件（假设已有 /api/v2/events 端点）
-            const response = await fetch(`${api.baseUrl}/api/v2/events?limit=100`, {
-                headers: { 'Authorization': `Bearer ${api.token}` }
-            });
-            
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            
-            const data = await response.json();
+            // 走统一的 API 客户端：自动带 Bearer token，401 时回登录页
+            const data = await api.request('/events?limit=100');
             const events = data.events || [];
             
             eventList.innerHTML = '';

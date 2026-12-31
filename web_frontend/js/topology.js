@@ -25,7 +25,7 @@ class TopologyVisualizer {
         this.canvas.height = rect.height;
         this.canvas.style.border = '1px solid var(--border-color)';
         this.canvas.style.borderRadius = '4px';
-        this.canvas.style.background = 'var(--bg-light)';
+        this.canvas.style.background = 'transparent';
     }
     
     setupEventListeners() {
@@ -123,6 +123,15 @@ class TopologyVisualizer {
         
         // 清空画布
         ctx.clearRect(0, 0, width, height);
+
+        // 空状态：没有节点时给一句提示，免得只剩一块空白画布
+        if (!this.nodes || this.nodes.length === 0) {
+            ctx.fillStyle = '#8FA0D0';
+            ctx.font = '13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('暂无拓扑数据 · 点击「同步拓扑」获取', width / 2, height / 2);
+        }
         
         // 应用变换
         ctx.save();
@@ -130,7 +139,7 @@ class TopologyVisualizer {
         ctx.scale(this.scale, this.scale);
         
         // 绘制边
-        ctx.strokeStyle = '#88C0D0';
+        ctx.strokeStyle = 'rgba(71, 255, 255, 0.55)';
         ctx.lineWidth = 2;
         
         this.edges.forEach(edge => {
@@ -148,7 +157,7 @@ class TopologyVisualizer {
                     const midX = (source.x + target.x) / 2;
                     const midY = (source.y + target.y) / 2;
                     
-                    ctx.fillStyle = '#D8DEE9';
+                    ctx.fillStyle = '#8FA0D0';
                     ctx.font = '10px sans-serif';
                     ctx.textAlign = 'center';
                     ctx.fillText(edge.interface, midX, midY - 5);
@@ -160,36 +169,58 @@ class TopologyVisualizer {
         this.nodes.forEach(node => {
             const radius = 20;
             
+            // 节点配色跟随皮肤：在线霓虹绿、离线品红、未知靛蓝
+            const palette = node.status === 'online'
+                ? { fill: '#082A14', stroke: '#3DFF6A' }
+                : (node.status === 'offline' ? { fill: '#2E0A2E', stroke: '#FF0EF9' } : { fill: '#141A3C', stroke: '#7C9BFF' });
+
             // 节点背景
-            ctx.fillStyle = node.status === 'online' ? '#A3BE8C' : '#BF616A';
+            ctx.fillStyle = palette.fill;
             ctx.beginPath();
             ctx.arc(node.x, node.y, radius, 0, 2 * Math.PI);
             ctx.fill();
-            
+
             // 节点边框
-            ctx.strokeStyle = '#ECEFF4';
+            ctx.strokeStyle = palette.stroke;
             ctx.lineWidth = 2;
             ctx.stroke();
-            
-            // 节点标签
-            ctx.fillStyle = '#ECEFF4';
-            ctx.font = 'bold 12px sans-serif';
+
+            // 节点内芯：一枚小光环，圆内不写字，避免长名称撑破圆环
+            ctx.strokeStyle = palette.stroke;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, 6, 0, 2 * Math.PI);
+            ctx.stroke();
+            ctx.fillStyle = palette.stroke;
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, 2.2, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // 文字压在连线上也读得清：加一圈深色柔影
+            ctx.save();
+            ctx.shadowColor = 'rgba(8, 10, 26, 0.95)';
+            ctx.shadowBlur = 5;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(node.label || node.id, node.x, node.y);
-            
-            // 厂商标签（节点下方）
+
+            // 节点名称（节点下方第一行）
+            ctx.fillStyle = '#EAF9FF';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(node.label || node.id, node.x, node.y + radius + 14);
+
+            // 厂商标签（节点下方第二行）
             if (node.vendor) {
-                ctx.fillStyle = '#D8DEE9';
+                ctx.fillStyle = '#8FA0D0';
                 ctx.font = '10px sans-serif';
-                ctx.fillText(node.vendor, node.x, node.y + radius + 15);
+                ctx.fillText(node.vendor, node.x, node.y + radius + 29);
             }
+            ctx.restore();
         });
         
         ctx.restore();
         
         // 绘制缩放信息
-        ctx.fillStyle = '#D8DEE9';
+        ctx.fillStyle = '#8FA0D0';
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(`缩放：${(this.scale * 100).toFixed(0)}%`, 10, height - 10);
