@@ -275,13 +275,20 @@ class ConfigBackup:
         """只保留最近 ``keep`` 份（R8：按设备覆盖）；``protect`` 永不删除。"""
         items = self.history(device)
         limit = self._keep_for(device)
+        removed_paths = set()
         for entry in items[limit:]:
             if protect and os.path.abspath(entry.path) == os.path.abspath(protect):
                 continue
             try:
                 os.remove(entry.path)
+                removed_paths.add(entry.path)
             except OSError:
                 pass
+        # 清理缓存中已删除文件的条目（防无限增长）
+        if removed_paths:
+            stale_keys = [k for k in self._digests if k[0] in removed_paths]
+            for k in stale_keys:
+                del self._digests[k]
 
     # ── 导出 / 迁移（R8 备份治理）──
     def export_zip(self, zip_path: str, devices: list[str] | None = None) -> dict:

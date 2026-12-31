@@ -6,40 +6,55 @@
 
 # Jalur
 
-**A single-file, zero-install workbench for frontline network engineers — and a lightweight SDN controller console that actually runs**<br/>
-Device inventory · topology discovery · intent → policy · batch inspection · config generation · daily tools, all in one program
+**A lightweight SDN controller you run as a server — browser console, no desktop install**<br/>
+Device inventory · topology discovery · intent → policy · event stream · REST v2 — one process serves API + console + WebSocket
 
-<sub>[**English**](README.md) · [**简体中文**](README.zh-CN.md) · [**User guide**](docs/USER_GUIDE.md)</sub>
+<sub>[**English**](README.md) · [**简体中文**](README.zh-CN.md) · [**Deployment**](DEPLOYMENT_GUIDE.md) · [**API**](docs/API_V4.md)</sub>
 
-<a href="https://github.com/Yata-Datacom/Jalur/releases"><img src="https://img.shields.io/github/v/release/Yata-Datacom/Jalur?style=for-the-badge&color=5E81AC&label=Download" alt="Download" /></a>
 <a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/Jalur/ci?style=for-the-badge&label=CI&color=5E81AC&logo=githubactions&logoColor=white" alt="CI" /></a>
 <a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/Jalur/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
-<img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-565%20passed-8FBCBB?style=for-the-badge" alt="565 tests" />
+<img src="https://img.shields.io/badge/tests-451%20passed-8FBCBB?style=for-the-badge" alt="451 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
 
 > **Renamed to Jalur (v4.8.0).** The project was *NetWright* before (and *NetForge* before that).
-> The Python package is now `jalur`, the executable is `Jalur.exe`, and the data files are `jalur_*.json` —
-> **old files are still read automatically**, so your settings, device ledger and controller state carry over.
+> The Python package is `jalur` and the data files are `jalur_*.json` —
+> **old files are still read automatically**, so your device ledger and controller state carry over.
 
-> A network engineer's day is sliced across seven or eight tools: Excel for the asset ledger, SecureCRT for CLI,
-> Notepad for templates, a browser for subnet math, scripts for inspection…
-> **Jalur folds all of it into one window**, organised the way a controller is organised — one exe, double-click, no Python required.
+> **v5.0.0: the desktop exe is retired.** Jalur now runs as one server process — FastAPI serves the
+> REST v2 API, the WebSocket event feed and the browser console. Open a URL on any machine on the
+> network; no desktop install, no per-machine setup.
 
 <p align="center">
-  <img src="docs/screenshots/topology-light.png" width="920" alt="Jalur topology workspace" />
+  <img src="docs/screenshots/web-topology.png" width="920" alt="Jalur web console topology" />
 </p>
 
 ---
 
-## ⬇️ Download
+## 🚀 Deploy
 
-**⬇️ Download:** [Releases](https://github.com/Yata-Datacom/Jalur/releases) — single-file Windows exe, no install, no Python.
+```bash
+# option 1 — docker compose (api :8000 + nginx console :80)
+export JALUR_SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")
+export JALUR_ADMIN_TOKEN=$(python -c "import secrets; print(secrets.token_hex(8))")
+docker compose up -d
+```
 
-**v4.5.0** · [CHANGELOG](CHANGELOG.md) · [User guide](docs/USER_GUIDE.md) · [Development & Tests](#-development)
+```bash
+# option 2 — from source (single process: API + console + WS on :8000)
+pip install -r requirements-web.txt
+jalur                      # or: python -m jalur_web.main
+```
+
+> Linux production: systemd unit template in `deploy/` (`jalur serve / check / version` CLI);
+> quick verify any Linux box with `bash tools/linux_smoke.sh`.
+
+> Windows convenience: `Jalur.exe` (onefile) — double-click starts the server and opens the
+> browser console; build with `tools/build_exe.ps1` or grab the artifact from a tagged release.
+
+**v5.0.0** · [CHANGELOG](CHANGELOG.md) · [Deployment guide](DEPLOYMENT_GUIDE.md) · [Development & Tests](#-development)
 
 ---
 
@@ -54,75 +69,43 @@ Device inventory · topology discovery · intent → policy · batch inspection 
 
 ---
 
-## 🚀 Quick start
-
-### Option 1 — download the exe (recommended, no Python)
-
-1. Grab `Jalur.exe` from [Releases](https://github.com/Yata-Datacom/Jalur/releases)
-2. Put it in its own folder and double-click (data files are created next to the exe)
-3. First launch: click **"? Guide"** (top right) → **"Load demo data"** — the full UI is populated in 30 seconds
-
-### Option 2 — run from source
-
-```bash
-pip install paramiko      # the only runtime dependency (everything except SSH works without it)
-python main.py            # Python 3.10+
-```
-
-### Option 3 — install as a command
-
-```bash
-pip install -e .          # then start with: jalur
-```
-
----
-
-## ⏱️ Five-minute onboarding
+## ⏱️ First five minutes
 
 | Step | Do this | Why |
 |---|---|---|
-| ① | Top right **? Guide → Load demo data** | Fills the UI with fake `192.0.2.x` devices — no real gear needed |
-| ② | **Topology** in the left rail | Scroll to zoom, drag to pan, click a node for neighbours; solid = LLDP, dashed = ledger |
-| ③ | **Intent & Policy → Intent deploy**, pick VLAN deploy, enter `10,20`, click **Dry-Run preview** | Shows exactly which commands *would* be sent — the preview never touches a device |
-| ④ | **Batch inspection** → tick devices → start | Demo devices report "unreachable"; that is expected |
-| ⑤ | Clear the demo data, import your own ledger | "Device inventory → Import CSV"; a template lives at `docs/demo_ledger.csv` |
+| ① | Open `http://<server>:8000` and sign in with `JALUR_ADMIN_TOKEN` | the console is token-gated; the JWT lives in the browser |
+| ② | **Devices (设备管理)** → add your switches (host / vendor / role) | the ledger is the source for topology and deploys |
+| ③ | **Topology (拓扑)** → sync (同步拓扑) | LLDP discovery fills the graph; nodes are clickable |
+| ④ | **Intents (意图下发)** → plan a VLAN deploy → deploy | planning never touches devices; deploying writes per-vendor commands |
+| ⑤ | **Events (事件日志)** | WebSocket live stream: deploys, alarms, topology changes |
 
-> Press **F5** to refresh any page; pages auto-refresh **every 10 s** by default (toggle in the top bar).
-> Shortcuts: `Ctrl+H` guide, `Ctrl+1…9` switch workspace, `Esc` close dialogs.
+> Everything is also reachable over REST v2 (`/api/v2/*`, `Authorization: Bearer <jwt>`) and the
+> OpenAPI docs at `/docs`. Runtime data lives in `JALUR_DATA_DIR` (default `./data`).
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-dark.png" width="920" alt="Jalur dashboard (dark)" />
+  <img src="docs/screenshots/web-dashboard.png" width="920" alt="Jalur web console dashboard" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/tenants-dark.png" width="920" alt="Jalur tenants & isolation domains (dark)" />
+  <img src="docs/screenshots/web-devices.png" width="920" alt="Jalur web console device management" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/cloud-dark.png" width="920" alt="Jalur cloud on-ramp & overlap check (dark)" />
+  <img src="docs/screenshots/web-intents.png" width="920" alt="Jalur web console intent deploy" />
 </p>
 
 ---
 
 ## 🗺️ Feature map
 
-| Workspace | Capabilities | Who it is for |
-|---|---|---|
-| **Dashboard** | KPIs, recent events, controller status, vendor mix, quick links | everyone (home) |
-| **Topology** | force-directed / ring / layered layouts, zoom & pan, node inspector, search and "managed only" filter | seeing the network structure |
-| **Intent & Policy** | intent catalog (parameterised → run records) → Dry-Run → **run records (deploy / verify / rollback)** → audit; REST v1/v2 | bulk configuration changes |
-| **Tenants & isolation domains** | register isolation domains (preview first, then commit), conflict scan, fabric role detection, cross-device orchestration preview | one physical fabric, many isolated tenants |
-| **Cloud on-ramp** | read-only K8s / OpenStack endpoints (encrypted credentials), pull cloud networks, **overlap check against tenant address pools** | catching the overlap that blackholes traffic |
-| **Events** | event stream (level filter), southbound channel capabilities, deploy audit | troubleshooting and accountability |
-| **Device inventory** | CRUD, CSV import/export, liveness probe, connection test, **config backup**, batch actions | ledger maintenance |
-| **Asset discovery** | seed devices → LLDP/ARP → protocol probing → known/new correlation | knowing what you actually own |
-| **Batch inspection** | 9 suites, anomaly rules, HTML report, trend charts | routine health checks |
-| **Config generation** | 116 templates × device table, zero-residue validation, bulk export | commissioning and expansion |
-| **Toolbox** | subnet / VLSM, port scan, liveness probe, password generator | day-to-day odds and ends |
-| **Command cheatsheet** | scenario × vendor CLI notes, instant filter, double-click to copy | when you forget a command |
-| **Timeline** | events + config snapshots + intent runs merged into one axis | "what was happening back then?" |
-| **Operations centre** | compliance checks (8 configurable rules), config drift, path trace, SNMP health | routine ops and health checks |
-| **Settings** | REST / Syslog / Trap ports, backup retention, auto-refresh | deploying into different environments |
+| Console page | Capabilities |
+|---|---|
+| **Dashboard (总览)** | KPIs (devices / online / topology / runs), recent devices & runs, vendor mix, quick actions |
+| **Devices (设备管理)** | ledger CRUD, liveness probe, config backup & drift check, vendor / role tagging |
+| **Topology (拓扑)** | LLDP discovery sync, force-graph view, zoom & pan, per-node vendor / role |
+| **Intents (意图下发)** | parameterised intent → per-device runs, deploy, run history |
+| **Events (事件日志)** | WebSocket live stream with level filter; southbound + controller events |
+| **REST v2 / OpenAPI** | every console action is also an HTTP endpoint (`/api/v2/*`, `/docs`) — for scripts and external systems |
 
 ---
 
@@ -130,7 +113,7 @@ pip install -e .          # then start with: jalur
 
 ```
             ┌─────────── Northbound ───────┐
-            │  GUI pages     REST v1/v2    │
+            │  Web console   REST v1/v2    │
             └───────────────┬──────────────┘
                             │
               ┌─────────────▼─────────────┐
@@ -150,7 +133,7 @@ pip install -e .          # then start with: jalur
 | **CLI (SSH/Telnet)** | ✅ fully implemented | reuses `lib/ssh_client`: paging disabled, Telnet IAC stripped, echo trimmed |
 | **RESTCONF** | ✅ fully implemented | GET/PATCH/POST/DELETE + Basic Auth, configurable TLS, aimed at SONiC / cloud-network gear |
 | **NETCONF** | ✅ implemented (needs `ncclient`) | get-config / edit-config / commit / discard; sessions are injectable for offline tests |
-| **OpenFlow 1.3** | 🟡 partial | flow validation + `flow_mod` byte encoding (dry-run shows hex); TCP channel/handshake not implemented |
+| **OpenFlow 1.3** | 🟡 partial | flow validation + `flow_mod` byte encoding (dry-run shows hex); optional TCP channel (install `os-ken` for real push) |
 
 > Hard rule of the skeleton: **when it cannot do something it raises `UnsupportedOperation` on the spot** —
 > it never returns an empty result and lets the caller believe the deploy succeeded.
@@ -181,17 +164,18 @@ Nodes hit by an event get an **amber pulsing ring** on the topology page (90 s),
 ### Northbound REST v2 (token based)
 
 ```bash
-TOKEN=$(curl -s localhost:8899/api/v2/health | jq -r .api_token 2>/dev/null)  # see the GUI "REST API" page
-curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8899/api/v2/snapshot
+TOKEN=$(curl -s -X POST localhost:8000/api/v2/auth/token -H "Content-Type: application/json" \
+     -d '{"username":"admin","admin_token":"'"$JALUR_ADMIN_TOKEN"'"}' | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/v2/topology
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-     http://127.0.0.1:8899/api/v2/intents/plan \
+     http://127.0.0.1:8000/api/v2/intents/plan \
      -d '{"intent_key":"vlan_deploy","params":{"vlans":"10,20"}}'
-curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8899/api/v2/intents/deploy \
+curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/v2/intents/deploy \
      -d '{"run_ids":["pol-0001"]}'
 ```
 
-Full endpoint list: [User guide · 12. REST API](docs/USER_GUIDE.md);
-layering and trade-offs: [ARCHITECTURE](docs/ARCHITECTURE.md).
+Full endpoint list: [docs/API_V4.md](docs/API_V4.md) and the live OpenAPI at `/docs`;
+layering and trade-offs: [docs/ARCHITECTURE_WEB.md](docs/ARCHITECTURE_WEB.md).
 
 ---
 
@@ -199,14 +183,14 @@ layering and trade-offs: [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 | File | Contents | Security posture |
 |---|---|---|
-| `jalur_devices.json` | device inventory | passwords are **DPAPI-encrypted** (current Windows user only) |
+| `jalur_devices.json` | device inventory | passwords encrypted where the platform allows (DPAPI on Windows), else plaintext — mind file permissions |
 | `jalur_settings.json` | theme / ports / preferences | no secrets |
 | `jalur_audit.log` | deploy audit trail | parameters containing `password` are never logged |
 | `jalur_controller.json` | topology and policy snapshots | device names / ports / links only |
 | CSV export | ledger | **never includes passwords** (use the inventory file to back up credentials) |
 | `backups/<device>/*.cfg` | config snapshots (for diffs) | **contains real configs, possibly confidential**: mind directory permissions, never commit |
 
-- REST listens on `127.0.0.1` only; `/api/apply` requires an explicit `"confirm": true`
+- REST binds `127.0.0.1` by default (`JALUR_HOST`); docker compose exposes `:8000` / `:80` — set `JALUR_ADMIN_TOKEN` before exposing; `/api/apply` still requires `"confirm": true`
 - SSH uses `AutoAddPolicy` by default (this is an intranet tool); tighten it in `lib/ssh_client.py`
 - Inspection / scanning / deploying is **for authorised networks only** — see [SECURITY.md](SECURITY.md)
 
@@ -216,19 +200,16 @@ layering and trade-offs: [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 ```
 Jalur/
-├─ main.py                      # thin launcher
+├─ src/jalur_web/               # FastAPI app: REST v2 + WS + static console mount + lifespan persistence
+├─ web_frontend/                # browser console (vanilla JS + CSS, cathedral theme)
 ├─ src/jalur/
-│  ├─ app.py                    # shell: top bar / grouped rail / theme / auto-refresh
-│  ├─ theme.py                  # design tokens (incl. dark-chrome chrome*)
-│  ├─ widgets.py                # widget kit: PageHeader / SectionCard / StatTile / Tag …
-│  ├─ demo.py                   # one-click demo data
 │  ├─ sdn/                      # controller kernel (events / graph / policy / store / southbound / REST v2)
 │  ├─ lib/                      # pure logic: inventory, inspection, generation, math, intent, topology parsing
-│  └─ pages/                    # 12 workspace pages + onboarding + settings
+│  └─ paths.py                  # data-dir resolution (JALUR_DATA_DIR)
 ├─ templates/                   # 116 config templates + library.json
-├─ tests/                       # 396 pytest cases (incl. GUI smoke)
-├─ docs/                        # user guide + startup benchmark + sample ledger + screenshots
-└─ tools/                       # icon generation, template import, startup benchmark (bench_startup)
+├─ tests/                       # 451 pytest cases
+├─ docs/                        # API / web architecture / handover / screenshots / legacy/
+└─ tools/                       # capture_web_screens, check_version, check_links, diagnose …
 ```
 
 ---
@@ -237,41 +218,15 @@ Jalur/
 
 ```bash
 python -m venv .venv
-.venv/Scripts/pip install -e ".[dev]"     # Windows; use .venv/bin/pip on Linux/macOS
+.venv/Scripts/pip install -e ".[dev]" -r requirements-web.txt   # Windows; .venv/bin/pip on Linux/macOS
 
-pytest tests/ -v                          # 396 cases, incl. GUI smoke (auto-skipped without a display)
-ruff check src tests main.py              # core lint rules
-python tools/make_icon.py                 # regenerate the icon
+pytest tests/ -q                       # 451 cases
+ruff check src tests tools              # core lint rules
+python tools/capture_web_screens.py    # re-shoot console screenshots (needs a running server)
 ```
-
-### Packaging
-
-Two artefacts — pick by use case:
-
-| Artefact | Command | Size | Double-click → window | Use |
-|---|---|---|---|---|
-| onefile | `pyinstaller Jalur.spec --noconfirm` | 19.3 MB | 2.4–2.9 s | handing to someone else |
-| onedir | `pyinstaller Jalur-onedir.spec --noconfirm` | 45.7 MB / 1107 files | **0.6 s** | your own daily driver |
-
-Build both at once (output in `dist/`):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\build_all.ps1            # build and report sizes
-powershell -ExecutionPolicy Bypass -File tools\build_all.ps1 -NoBuild   # report existing artefacts only
-```
-
-> PowerShell 7 users can run `pwsh tools/build_all.ps1`. The script is saved as UTF-8 **with BOM** so that
-> Windows PowerShell 5.1 does not parse the Chinese text as ANSI and fail with a syntax error.
-
-- onefile unpacks the whole bundle into `%TEMP%` on every launch and then meets antivirus scanning, hence the delay;
-  onedir unpacks once at build time and reads straight from disk.
-- Both ship `templates/` (116 templates) and `assets/`. **Read-only resources** come from the bundle
-  (`_MEIPASS`); **writable data** (inventory / settings / audit / backups) lives next to the exe, so upgrades keep your data.
-- `upx` is disabled: compression slows startup and increases antivirus false positives.
-- Unused PIL AVIF plugins were trimmed (saves 5.2 MB); the UI only needs PNG/ICO previews.
 
 Coding conventions live in [CONTRIBUTING.md](CONTRIBUTING.md): business logic in `lib/` (unit-testable),
-pages only assemble; colours and spacing must come from `theme.py` tokens.
+HTTP / WebSocket layering in `src/jalur_web/` (routers thin, services hold orchestration).
 
 ---
 
@@ -279,13 +234,12 @@ pages only assemble; colours and spacing must come from `theme.py` tokens.
 
 | Concern | Approach |
 |---|---|
-| Tests | `pytest` (396 cases, GUI smoke auto-skipped without a display); CI runs two OSes × two Pythons |
-| Lint | `ruff check src tests main.py tools` |
+| Tests | `pytest` (451 cases); CI runs two OSes × two Pythons |
+| Lint | `ruff check src tests tools` |
 | Version consistency | `tools/check_version.py` (`__init__` / `pyproject` / top of `CHANGELOG`) |
 | Doc health | `tools/check_links.py` (no dead relative links) + README size guard |
-| Self-check | `tools/diagnose.py` (8 checks) or `GET /api/v4/selfcheck` |
-| Packaging | `tools/build_all.ps1` (onefile + onedir + SHA256SUMS) |
-| Pre-release | six-step checklist in `docs/RELEASE_CHECKLIST.md` |
+| Self-check | `tools/diagnose.py` (8 checks) or `GET /api/v2/health` |
+| Screenshots | `tools/capture_web_screens.py` (system Edge, no browser download) |
 | Data safety | runtime data / credentials / backups are all `.gitignore`d — none of it can enter the repo |
 
 CI: `.github/workflows/ci.yml` (test matrix + doc-consistency jobs).
@@ -307,6 +261,8 @@ CI: `.github/workflows/ci.yml` (test matrix + doc-consistency jobs).
 - [x] v4.1–4.3 (2026-12-08): cloud-network convergence **M1 tenant resource model** +
   **M2 fabric orchestration** (role detection, cross-device plan, consistency checks),
   plus a unified visual baseline (hand-drawn sidebar icons, three-tier colour system)
+- [x] v4.9 (2026-12-30): web console (FastAPI + vanilla JS) — REST v2 / WS / static mount / persistence
+- [x] v5.0.0 (2026-12-31): **desktop exe retired** — server+web only; docs & screenshots refreshed
 - [ ] RESTCONF write path + NETCONF `edit-config` (SONiC / cloud-network gear first)
 - [ ] OpenFlow packet-in events (R5 already ships the transport; install os-ken to use flow push)
 

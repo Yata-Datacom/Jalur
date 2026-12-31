@@ -35,6 +35,10 @@
 | GET | `/api/v4/catalog` | 意图目录定义 |
 | GET | `/api/v4/tasks` | 异步任务列表（最近 50） |
 | GET | `/api/v4/tasks/{id}` | 单个任务状态 |
+| GET | `/api/v4/tenants` | 租户注册表（隔离域：地址段/VRF/VNI） |
+| GET | `/api/v4/conflicts` | 租户地址池重叠检测 |
+| GET | `/api/v4/fabric` | Spine/Leaf/Border 角色识别与告警 |
+| GET | `/api/v4/cloud/endpoints` | 云侧接入点配置（凭据打码） |
 
 ## 写操作
 
@@ -51,6 +55,11 @@
 | POST | `/api/v4/intents/...` | 生命周期动作（plan/deploy/verify/rollback） |
 | POST | `/api/v4/sources/start` | 启动 syslog/trap 监听 |
 | POST | `/api/v4/sources/stop` | 停止监听 |
+| POST | `/api/v4/tenants` | 登记租户（地址段/VRF/VNI/标签） |
+| POST | `/api/v4/tenants/plan` | 租户编排预演（编译成跨设备策略，不落设备） |
+| POST | `/api/v4/fabric/plan` | Fabric 编排预演（租户→Spine/Leaf 策略） |
+| POST | `/api/v4/cloud/pull` | 拉取云侧网段（K8s/OpenStack 只读适配器） |
+| POST | `/api/v4/cloud/remove` | 删除云侧接入点配置 |
 
 ## 示例
 

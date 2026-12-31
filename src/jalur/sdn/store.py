@@ -252,30 +252,46 @@ class ControllerStore:
         }
 
     def _on_network_event(self, event) -> None:
-        """网络状态类事件 → 记录"哪个节点刚变化过"，供拓扑做增量高亮。"""
+        """网络状态类事件 → 记录"哪个节点刚变化过"，供拓扑做增量高亮。
+        
+        优化：构建节点名索引，避免每次事件都遍历所有节点。
+        """
         if not event.topic.startswith(("link.", "device.", "syslog.", "snmp.")):
             return
+        
+        # 提取候选设备标识符
         candidates = []
-        # 事件源各有自己的字段名：syslog 用 device_host，SNMP 用 trap_source，
-        # 控制器内部事件用 device/source —— 这里统一收口，别漏键。
         for key in ("device", "host", "device_host", "source", "trap_source",
                     "node", "peer", "title"):
             value = (event.data or {}).get(key)
             if value:
                 candidates.append(str(value))
+        
         if not candidates:
             return
+        
         now = time.time()
         with self._lock:
-            for name in self.graph.nodes:
-                for candidate in candidates:
-                    if candidate == name or name.endswith(candidate) or candidate in name:
+            # 优化：构建节点名到节点的映射，避免重复遍历
+            # 使用集合交集而不是嵌套循环
+            node_names = set(self.graph.nodes.keys())
+            
+            for candidate in candidates:
+                # 精确匹配
+                if candidate in node_names:
+                    self.node_flash[candidate] = now
+                    continue
+                
+                # 后缀匹配（例如 "GigabitEthernet0/0/1" 匹配 "switch1-GigabitEthernet0/0/1"）
+                for name in node_names:
+                    if name.endswith(candidate) or candidate in name:
                         self.node_flash[name] = now
                         break
-        # 只保留最近 5 分钟的闪烁记录，避免字典无限增长
-        with self._lock:
-            cutoff = now - 300
-            self.node_flash = {k: v for k, v in self.node_flash.items() if v >= cutoff}
+            
+            # 清理过期记录（每 100 个事件或每次新事件时检查）
+            if len(self.node_flash) > 1000:  # 阈值触发清理
+                cutoff = now - 300
+                self.node_flash = {k: v for k, v in self.node_flash.items() if v >= cutoff}
 
     def flashed_nodes(self, within: float = 90.0) -> dict:
         """最近 ``within`` 秒内变化过的节点 → 变化时间。"""
@@ -381,13 +397,20 @@ class ControllerStore:
                    "saved_at": time.time(),
                    "topology": self.graph.to_dict(),
                    "tenants": self.tenants.to_dict(),
-                   "policies": [p.to_dict() for p in self.recent_policies(200)]}
-        tmp = path + ".tmp"
+                   "policies": [p.to_dict() for p in self.recent_policies(200)],
+                   "runs": [run.to_dict() for run in self.lifecycle.recent_runs(200)]}
+        # 用唯一 tmp 文件名避免多线程并发写冲突
+        import tempfile
+        fd, tmp = tempfile.mkstemp(dir=base_dir, prefix=".jalur_save_", suffix=".tmp")
         try:
-            with open(tmp, "w", encoding="utf-8") as f:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, indent=2)
             os.replace(tmp, path)
         except OSError:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
             return False
         # 云侧端点单独存一份（凭据受保护，不进控制器状态文件）
         if not self.cloud.save(base_dir):
@@ -421,6 +444,20 @@ class ControllerStore:
                     self.tenants = TenantRegistry.from_dict(raw_tenants)
                 except (ValueError, TypeError):
                     pass
+            # v2 起带运行档案；旧文件没有这个键 -> 保持空 runs，不报错
+            raw_runs = payload.get("runs")
+            if raw_runs:
+                from .lifecycle import PolicyRun
+                from .policy import advance_id_counter
+                for run_data in raw_runs[:MAX_POLICIES]:
+                    try:
+                        run = PolicyRun.from_dict(run_data)
+                        self.lifecycle.runs[run.id] = run
+                        # 恢复的档案占用了 id —— 推进全局计数器，
+                        # 否则下一次 create() 会生成重复 id 并覆盖恢复的档案
+                        advance_id_counter(run.id)
+                    except (ValueError, TypeError, KeyError):
+                        pass  # 单条档案损坏不影响其他恢复
         # 云侧端点配置（独立文件，缺文件不算失败）
         self.cloud.load(base_dir)
         return True

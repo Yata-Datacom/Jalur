@@ -106,7 +106,7 @@ class _Store:
     def compare_live(self, device):
         if device.host == "boom":
             raise RuntimeError("连接失败")
-        return {"changed": device.host in self._drift,
+        return {"has_changes": device.host in self._drift,
                 "diff": f"--- {device.host}\n+ new line"}
 
 

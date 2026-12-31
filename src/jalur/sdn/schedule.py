@@ -62,7 +62,9 @@ def drift_scan(store, device_hosts: list[str] | None = None) -> dict:
         except Exception as exc:      # noqa: BLE001  单台失败不影响整轮
             errors.append({"device": device.host, "error": f"{type(exc).__name__}: {exc}"})
             continue
-        if result.get("changed"):
+        # 注意键名：ControllerStore.compare_live 返回的是 has_changes（不是 changed）。
+        # 曾经这里写错成 result.get("changed")，导致漂移扫描永远报"无漂移"。
+        if result.get("has_changes"):
             drifted.append({"device": device.host, "hostname": getattr(device, "display_name", ""),
                             "diff": result.get("diff", "")[:400]})
     return {"scanned": len(devices), "drifted": drifted, "errors": errors,

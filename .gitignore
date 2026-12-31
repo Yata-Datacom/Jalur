@@ -38,6 +38,11 @@ Thumbs.db
 .pytest_cache/
 .ruff_cache/
 
+# Web 部署产物（密钥、数据、日志目录）
+.env
+data/
+logs/
+
 # 本地截图临时产物
 docs/screenshots/_raw/
 

@@ -4,21 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jalur"
-version = "4.8.0"
-description = "Jalur — 网络工程师工作台 + SDN 控制器控制台：拓扑 / 意图策略 / 南向适配 / 事件总线 / REST v2"
+version = "5.1.0"
+description = "Jalur — 网络工程师 Web 控制台 + SDN 控制器：拓扑 / 意图策略 / 南向适配 / 事件总线 / REST v2"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Yata-Datacom" }]
 keywords = ["sdn", "network", "controller", "netops", "ssh", "netconf", "openflow",
-            "topology", "huawei", "cisco", "h3c", "tkinter"]
+            "topology", "huawei", "cisco", "h3c", "fastapi", "web-console"]
 classifiers = [
     "Development Status :: 4 - Beta",
-    "Environment :: Win32 (MS Windows)",
+    "Environment :: Web Environment",
     "Intended Audience :: Telecommunications Industry",
     "Intended Audience :: System Administrators",
     "License :: OSI Approved :: MIT License",
-    "Operating System :: Microsoft :: Windows",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -29,17 +29,17 @@ classifiers = [
 dependencies = ["paramiko>=3.4"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "pillow>=10", "pyinstaller>=6"]
+dev = ["pytest>=8", "ruff>=0.6", "pyinstaller>=6"]
 openflow = ["os-ken"]   # R5 可选：装了才有 OpenFlow 真实下发通道，不装不能崩
 
 [project.urls]
 Homepage = "https://github.com/Yata-Datacom/Jalur"
-Documentation = "https://github.com/Yata-Datacom/Jalur/blob/main/docs/USER_GUIDE.zh-CN.md"
+Documentation = "https://github.com/Yata-Datacom/Jalur/blob/main/DEPLOYMENT_GUIDE.md"
 Changelog = "https://github.com/Yata-Datacom/Jalur/blob/main/CHANGELOG.md"
 "Issue Tracker" = "https://github.com/Yata-Datacom/Jalur/issues"
 
 [project.scripts]
-jalur = "jalur.app:main"
+jalur = "jalur_web.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
@@ -67,3 +67,5 @@ select = ["E4", "E7", "E9", "F"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E402"]   # 测试先插 sys.path 再 import
+# 服务层要先插 src 到 sys.path 才能 import jalur（仓库根直跑场景），导入顺序是刻意的
+"src/jalur_web/services/jalur_service.py" = ["E402"]
