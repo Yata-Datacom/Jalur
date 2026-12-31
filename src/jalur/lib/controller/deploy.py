@@ -7,6 +7,7 @@ import sys
 import threading
 from datetime import datetime
 
+from ..concurrent_utils import run_concurrent_batch, format_cancelled_message
 from . import intents as intents_mod
 
 AUDIT_FILE = "jalur_audit.log"
@@ -34,19 +35,54 @@ def _audit(entry: dict):
 
 
 def audit_tail(limit: int = 100) -> list[dict]:
+    """读取审计日志最后 N 条（从文件尾分块回读，避免大文件占满内存）。
+
+    实现说明：文本模式下 open() 后 tell() 在 0，必须显式 seek 到尾部；
+    分块边界可能切断 UTF-8 多字节字符或 JSON 行——用 errors='replace'
+    的字节级读取 + 按行重组来规避（见 _read_tail_lines）。
+    """
     try:
         with _lock:
-            with open(audit_path(), encoding="utf-8") as f:
-                lines = f.readlines()
+            lines = _read_tail_lines(audit_path(), limit)
     except OSError:
         return []
+
     out = []
-    for line in lines[-limit:]:
+    for line in lines:
         try:
             out.append(json.loads(line))
         except ValueError:
             continue
     return out
+
+
+def _read_tail_lines(path: str, limit: int) -> list[str]:
+    """从文件尾向前读，返回最后 limit 行（字节模式，边界安全，保持原顺序）。
+
+    每轮 chunk 覆盖的文件区间更靠前：本轮切出的完整行要 **prepend** 到
+    已收集列表前面，多轮拼接后整体仍是文件正序。
+    """
+    lines: list[str] = []
+    chunk_size = 8192
+    with open(path, "rb") as f:
+        f.seek(0, 2)                      # 显式到文件尾
+        pos = f.tell()
+        carry = b""                       # 上一轮读到的"半行"（在更前面）
+        while pos > 0 and len(lines) < limit:
+            read_size = min(chunk_size, pos)
+            f.seek(pos - read_size)
+            chunk = f.read(read_size)
+            pos -= read_size
+            # chunk 的开头可能是半行：与 carry 拼接后按行切分
+            data = chunk + carry
+            parts = data.split(b"\n")
+            carry = parts[0]              # 第一段可能不完整，留到下一轮
+            new_lines = [p.decode("utf-8", errors="replace")
+                         for p in parts[1:] if p]
+            lines = new_lines + lines     # 本轮的行在文件里更靠前 → 前置
+        if carry and len(lines) < limit:  # 文件头还剩一段完整行
+            lines = [carry.decode("utf-8", errors="replace")] + lines
+    return lines[-limit:]
 
 
 def dry_run(intent_key: str, intent: dict, devices: list) -> dict:
@@ -71,19 +107,20 @@ def dry_run(intent_key: str, intent: dict, devices: list) -> dict:
 
 
 def apply(intent_key: str, intent: dict, devices: list, timeout: float = 15.0,
-          progress=None) -> dict:
-    """真实下发：逐台 SSH 执行意图命令，逐条记录审计。调用方自行放线程。
+          progress=None, workers: int = 20, cancel=None) -> dict:
+    """真实下发：并发 SSH 执行意图命令，逐条记录审计。调用方自行放线程。
 
+    :param workers: 并发 worker 数（默认 20，最大 100）
+    :param cancel: 可选取消探针（返回 True 表示要求停止）
     :return: {"results": [{"device","status","outputs","error"}], "skipped"}
     """
     plan = dry_run(intent_key, intent, devices)
-    results = []
-    done = 0
     from ..ssh_client import run_commands
-    for entry in plan["plan"]:
+
+    def _apply_one(entry: dict) -> dict:
         dev = next((d for d in devices if d.display_name == entry["device"]), None)
         if dev is None:
-            continue
+            return {"device": entry["device"], "status": "SKIPPED", "outputs": [], "error": ""}
         out = {"device": entry["device"], "status": "OK", "outputs": [], "error": ""}
         try:
             for _title, cmd, output, err in run_commands(dev, entry["commands"],
@@ -94,16 +131,21 @@ def apply(intent_key: str, intent: dict, devices: list, timeout: float = 15.0,
                     out["status"] = "WARNING"
         except Exception as e:
             out["status"], out["error"] = "FAILED", str(e)
-        results.append(out)
         _audit({"action": "intent.apply", "intent": intent_key,
                 "params": {k: v for k, v in intent.items() if "password" not in k.lower()},
                 "device": entry["device"], "vendor": entry["vendor"],
                 "commands": entry["commands"], "status": out["status"]})
-        done += 1
-        if progress:
-            progress(done, len(plan["plan"]))
+        return out
+
+    results, cancelled = run_concurrent_batch(
+        plan["plan"], _apply_one, workers=workers, progress=progress, cancel=cancel)
+
     for s in plan["skipped"]:
         _audit({"action": "intent.apply", "intent": intent_key, "skipped": s, "status": "SKIPPED"})
+    if cancelled:
+        done = len(results)
+        total = len(plan["plan"])
+        plan["skipped"].append(format_cancelled_message(done, total, "下发"))
     return {"results": results, "skipped": plan["skipped"]}
 
 

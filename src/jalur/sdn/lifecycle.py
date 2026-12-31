@@ -100,6 +100,29 @@ class PolicyRun:
         })
         return data
 
+    @classmethod
+    def from_dict(cls, data: dict) -> PolicyRun:
+        """从持久化数据重建 PolicyRun（用于 store.load 恢复运行档案）。"""
+        from .policy import Policy
+
+        policy_data = {k: v for k, v in data.items()
+                       if k not in ("state", "history", "checks", "error",
+                                    "reverse", "reverse_reason", "can_rollback", "updated")}
+        policy = Policy.from_dict(policy_data) if policy_data else None
+        history = [(h.get("state", ""), h.get("ts", 0.0), h.get("note", ""))
+                   for h in (data.get("history") or [])]
+        return cls(
+            policy=policy,
+            state=data.get("state", "compiled"),
+            history=history,
+            checks=list(data.get("checks") or []),
+            error=data.get("error", ""),
+            reverse=list(data.get("reverse") or []),
+            reverse_reason=data.get("reverse_reason", ""),
+            created=policy.created if policy else time.time(),
+            updated=data.get("updated", time.time()),
+        )
+
 
 class IntentLifecycle:
     """把「编译结果」推进成可下发、可校验、可回滚的运行档案。"""
@@ -293,6 +316,10 @@ class IntentLifecycle:
 
     def recent(self, limit: int = 50) -> list[PolicyRun]:
         return sorted(self.runs.values(), key=lambda r: r.updated, reverse=True)[:limit]
+
+    def recent_runs(self, limit: int = 200) -> list[PolicyRun]:
+        """save() 用：返回最近运行的档案（与 recent 同语义，名字区分避免混淆）。"""
+        return self.recent(limit)
 
     def snapshot(self, limit: int = 50) -> list[dict]:
         return [run.to_dict() for run in self.recent(limit)]

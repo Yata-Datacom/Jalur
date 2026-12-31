@@ -115,7 +115,10 @@ class NetworkGraph:
 
     def merge(self, other: NetworkGraph) -> NetworkGraph:
         for node in other.nodes.values():
-            self.add_node(node.name, node.vendor, node.kind, node.managed, **node.attrs)
+            # 过滤保留键名（name/vendor/kind/managed），防止 **attrs 冲突
+            safe_attrs = {k: v for k, v in node.attrs.items()
+                          if k not in ("name", "vendor", "kind", "managed")}
+            self.add_node(node.name, node.vendor, node.kind, node.managed, **safe_attrs)
         for edge in other.edges:
             self.add_edge(edge.a, edge.b, edge.a_port, edge.b_port, edge.kind)
         return self

@@ -1,0 +1,32 @@
+# Jalur SDN 控制器 systemd 单元模板（Linux server+web 部署）
+#
+# 安装步骤：
+#   1. 把仓库放到 /opt/jalur，建 venv：python3 -m venv /opt/jalur/.venv
+#   2. /opt/jalur/.venv/bin/pip install -e /opt/jalur -r /opt/jalur/requirements-web.txt
+#   3. 写 /etc/jalur/jalur.env（见同目录 jalurl.env.example），chmod 600
+#   4. 建用户与数据目录：useradd -r jalur; mkdir -p /var/lib/jalur
+#   5. sudo cp deploy/jalur.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   6. sudo systemctl enable --now jalur
+#   7. 验证：curl http://127.0.0.1:8000/api/v2/health
+[Unit]
+Description=Jalur SDN controller (REST v2 + web console + WebSocket)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=jalur
+Group=jalur
+WorkingDirectory=/opt/jalur
+EnvironmentFile=/etc/jalur/jalur.env
+ExecStart=/opt/jalur/.venv/bin/jalur serve --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=3
+# 数据与日志目录由 jalur.env 指定（JALUR_DATA_DIR）；此处仅收紧权限
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jalur
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jalur-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - JALUR_DATA_DIR=/app/data
+      # 必填：auth.py 会拒绝弱默认值，这里用 :? 让 compose 在缺变量时直接报错，
+      # 而不是起一个认证全挂的服务。生成：python -c "import secrets; print(secrets.token_hex(32))"
+      - JALUR_SECRET_KEY=${JALUR_SECRET_KEY:?JALUR_SECRET_KEY is required (e.g. python -c "import secrets; print(secrets.token_hex(32))")}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v2/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    image: nginx:alpine
+    container_name: jalur-frontend
+    ports:
+      - "80:80"
+    volumes:
+      - ./web_frontend:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+networks:
+  default:
+    name: jalur-network

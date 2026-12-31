@@ -179,6 +179,7 @@ def discover_from_seeds(devices: list, inventory, depth: int = 1,
     seen_hosts: set[str] = {d.host for d in devices}
 
     queue: list[Device] = list(devices)
+    total_devices = len(queue)  # 初始总数（用于进度计算）
     for level in range(max(1, depth + 1)):
         if not queue:
             break
@@ -207,7 +208,8 @@ def discover_from_seeds(devices: list, inventory, depth: int = 1,
                     visited.append(result[0])
                 done = len(visited)
                 if progress:
-                    progress(done, done + len(queue) - 1)
+                    # total 应该是当前层设备数 + 已访问数，而不是动态变化的 queue 长度
+                    progress(done, total_devices + len(next_queue))
 
         topo = build_topology(level_outputs) if topo is None else _merge_topo(
             topo, build_topology(level_outputs))

@@ -152,7 +152,10 @@ class OsKenTransport:
     def _recv_exact(self, n: int) -> bytes:
         chunks = b""
         while len(chunks) < n:
-            chunk = self._sock.recv(n - len(chunks))
+            try:
+                chunk = self._sock.recv(n - len(chunks))
+            except socket.timeout as exc:
+                raise TransportError(f"接收超时：{exc}") from exc
             if not chunk:
                 raise TransportError("对端断开连接")
             chunks += chunk

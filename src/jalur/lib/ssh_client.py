@@ -10,6 +10,10 @@ from .inspector import DISABLE_PAGING
 
 _PROMPTS = re.compile(r"[<\[][\w\-.]+[>\]]\s*$|#\s*$|\$\s*$")
 
+# 输出被超时截断时的标记：追加在输出末尾，让调用方（备份/漂移对比）能识别
+# "这份配置不完整"，而不是把半截配置当成完整配置落盘或对比。
+TRUNCATED_MARK = "\n... [输出超时截断，内容不完整]"
+
 
 def run_commands(device, commands: list[str], timeout: float = 15.0,
                  port: int | None = None) -> list[tuple[str, str, str, str]]:
@@ -56,8 +60,14 @@ def run_commands(device, commands: list[str], timeout: float = 15.0,
             _drain(channel)
         for cmd in commands:
             channel.sendall(cmd + "\n")
-            output = _read_until_quiet(channel, timeout)
-            results.append((cmd, cmd, output, ""))
+            output, truncated = _read_until_quiet(channel, timeout)
+            if truncated:
+                # 超时截断要如实告诉调用方：error 非空 → CommandOutput.ok=False，
+                # 备份/漂移链路会拒绝拿半截配置落盘或对比（而不是静默当成完整输出）。
+                output += TRUNCATED_MARK
+                results.append((cmd, cmd, output, "输出超时截断，内容不完整"))
+            else:
+                results.append((cmd, cmd, output, ""))
         channel.close()
     finally:
         try:
@@ -73,17 +83,30 @@ def _drain(channel):
 
 
 def _read_until_quiet(channel, timeout: float, quiet_window: float = 0.8,
-                      max_wait: float | None = None) -> str:
-    """持续读输出直到 quiet_window 内无新数据或超时。"""
+                      max_wait: float | None = None) -> tuple[str, bool]:
+    """持续读输出直到 quiet_window 内无新数据或超时。
+
+    :return: (输出文本, 是否被截断)。超时退出且仍有未读数据时 truncated=True——
+        调用方据此判断"这份输出不完整"（备份/漂移对比不能拿半截配置当真）。
+    """
     import time
     deadline = time.monotonic() + timeout
     chunks: list[bytes] = []
     last_data = time.monotonic()
     max_wait = max_wait or timeout + 15
     hard_deadline = time.monotonic() + max_wait
-    while time.monotonic() < deadline and time.monotonic() < hard_deadline:
+    truncated = False
+    while True:
+        now = time.monotonic()
+        if now >= deadline or now >= hard_deadline:
+            # 超时退出：还有数据没读完（或已到硬上限）→ 截断
+            truncated = channel.recv_ready() or now >= hard_deadline
+            break
         got = False
         while channel.recv_ready():
+            if time.monotonic() >= deadline or time.monotonic() >= hard_deadline:
+                truncated = True
+                break
             chunks.append(channel.recv(65535))
             got = True
             last_data = time.monotonic()
@@ -98,4 +121,4 @@ def _read_until_quiet(channel, timeout: float, quiet_window: float = 0.8,
         lines = lines[1:]
     while lines and (_PROMPTS.search(lines[-1]) or not lines[-1].strip()):
         lines.pop()
-    return "\n".join(lines)
+    return "\n".join(lines), truncated
