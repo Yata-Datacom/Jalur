@@ -503,7 +503,7 @@ Built-in 9 scenario categories × 12 vendor variants:
 - **Other**: stacking (CSS/IRF/StackWise), multicast, Layer 2 security, routing policy, traffic sampling,
   port mirroring, management-plane hardening, MikroTik/VyOS/SONiC basics, wireless AC (Huawei/H3C/Cisco)
 
-「📦 Export all templates」: exports every template in one click, in its directory structure (including library.json, NADT-compatible).
+「📦 Export all templates」: exports every template in one click, in its directory structure (including library.json, NADI-compatible).
 
 ---
 

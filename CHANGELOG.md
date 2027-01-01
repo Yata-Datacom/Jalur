@@ -3,6 +3,12 @@
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/) 与
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式。
 
+## [Unreleased]
+
+### Changed
+- 配合 NADT → NADI 项目改名，文档与注释中的旧项目名引用更新为 NADI
+  （`docs/legacy/USER_GUIDE(.zh-CN).md`、`src/jalur/lib/generator.py` docstring）；历史条目不改
+
 ## [5.1.0] - 2026-12-31
 
 ### Added

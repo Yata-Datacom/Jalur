@@ -1,6 +1,6 @@
 """generator.py — 配置生成引擎：{{变量}} 模板 + 设备行 → 批量 .cfg。
 
-独立于 NADT 的轻量实现：
+独立于 NADI 的轻量实现：
   * render_template：{{var}} 替换 + 残留占位符检测（宁报错不下发坏配置）
   * parse_device_table：CSV 文本 → 设备行（首行表头 = 变量名）
   * generate：模板 × 设备表 → [(文件名, 内容)]
@@ -313,7 +313,7 @@ _TPL_CACHE: dict[str, tuple[float, list[dict]]] = {}
 
 
 def list_builtin_templates(base_dir: str | None = None) -> list[dict]:
-    """内置模板库：templates/ 目录 + library.json（沿用 NADT 模板库格式）。
+    """内置模板库：templates/ 目录 + library.json（沿用 NADI 模板库格式）。
 
     按清单文件 mtime 缓存——116 个模板反复读取只在首次/变更后有 IO。
     """
