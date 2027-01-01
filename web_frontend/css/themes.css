@@ -1,0 +1,174 @@
+/* ════════════════════════════════════════════════════════════════════
+   可切换主题（默认不生效）
+   body 上没有 data-theme 时，页面与现在完全一致。
+   切换：地址栏加 ?theme=layers / slicer / cyanotype / etching / pointcloud /
+   chiaroscuro / papercraft / constructivist / sacredheart-etching /
+   sacredheart-pointcloud / sacredheart-voxel；控制台里
+   JalurThemes.set('layers') / JalurThemes.set('') 复位。选择记在 localStorage。
+   两套主题只换场景图与面板语言，状态色语义不变。
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── 层纹（layers）──────────────────────────────────────────────────
+   壁纸是打印件的层纹，界面跟着讲同一件事：面板底加极淡的水平层线，
+   扫描线加密，标题的通道错位拉宽一像素。 */
+
+body[data-theme="layers"] .scene {
+    background-image: url("../assets/jalur-theme-layers.jpg");
+    filter: saturate(0.6) brightness(0.8);
+}
+
+body[data-theme="layers"] .scan {
+    opacity: 0.2;
+    background: repeating-linear-gradient(180deg,
+        rgba(5, 4, 16, 0.9) 0px, rgba(5, 4, 16, 0.9) 1px,
+        transparent 1px, transparent 4px);
+}
+
+body[data-theme="layers"] .sidebar {
+    background:
+        repeating-linear-gradient(180deg, rgba(71, 255, 255, 0.04) 0px, rgba(71, 255, 255, 0.04) 1px, transparent 1px, transparent 4px) padding-box,
+        linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 30%) padding-box,
+        linear-gradient(180deg, rgba(20, 18, 48, 0.66), rgba(9, 8, 24, 0.78)) padding-box,
+        linear-gradient(160deg, rgba(200, 255, 255, 0.55), rgba(130, 190, 255, 0.1) 34%,
+            rgba(120, 180, 255, 0.06) 64%, rgba(200, 255, 255, 0.28)) border-box;
+}
+
+body[data-theme="layers"] .card {
+    background:
+        repeating-linear-gradient(180deg, rgba(71, 255, 255, 0.045) 0px, rgba(71, 255, 255, 0.045) 1px, transparent 1px, transparent 4px) padding-box,
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 30%) padding-box,
+        linear-gradient(180deg, rgba(20, 18, 48, 0.72), rgba(9, 8, 24, 0.82)) padding-box,
+        linear-gradient(160deg, rgba(200, 255, 255, 0.6), rgba(150, 200, 255, 0.12) 30%,
+            rgba(120, 180, 255, 0.06) 62%, rgba(200, 255, 255, 0.32)) border-box;
+}
+
+body[data-theme="layers"] .stat-card {
+    background:
+        repeating-linear-gradient(180deg, rgba(71, 255, 255, 0.05) 0px, rgba(71, 255, 255, 0.05) 1px, transparent 1px, transparent 4px),
+        linear-gradient(180deg, rgba(20, 18, 48, 0.68), rgba(9, 8, 24, 0.78));
+}
+
+body[data-theme="layers"] .header h2 {
+    text-shadow:
+        -2px 0 rgba(61, 255, 106, 0.55),
+        2px 0 rgba(255, 14, 249, 0.55),
+        var(--shadow-text);
+}
+
+/* ── 切片（slicer）──────────────────────────────────────────────────
+   壁纸是切片软件的截面预览，界面换成线框语言：圆角收小、边框走青线、
+   面板底是极淡的交叉填充图案，标题改等宽字，标题前的标记换成三层堆叠。 */
+
+body[data-theme="slicer"] {
+    --radius: 6px;
+    --radius-sm: 4px;
+    --radius-xs: 3px;
+    --blur: 12px;
+    --font-display: var(--mono);
+}
+
+body[data-theme="slicer"] .scene {
+    background-image: url("../assets/jalur-theme-slicer.jpg");
+    filter: saturate(0.6) brightness(0.8);
+}
+
+body[data-theme="slicer"] .sidebar {
+    border-radius: var(--radius);
+    background:
+        linear-gradient(180deg, rgba(10, 12, 30, 0.74), rgba(6, 7, 18, 0.84)) padding-box,
+        linear-gradient(160deg, rgba(71, 255, 255, 0.7), rgba(71, 255, 255, 0.16) 40%,
+            rgba(71, 255, 255, 0.1) 70%, rgba(71, 255, 255, 0.45)) border-box;
+}
+
+body[data-theme="slicer"] .card {
+    background:
+        repeating-linear-gradient(45deg, rgba(71, 255, 255, 0.035) 0px, rgba(71, 255, 255, 0.035) 1px, transparent 1px, transparent 9px) padding-box,
+        repeating-linear-gradient(-45deg, rgba(71, 255, 255, 0.035) 0px, rgba(71, 255, 255, 0.035) 1px, transparent 1px, transparent 9px) padding-box,
+        linear-gradient(180deg, rgba(10, 12, 30, 0.78), rgba(6, 7, 18, 0.86)) padding-box,
+        linear-gradient(160deg, rgba(71, 255, 255, 0.75), rgba(71, 255, 255, 0.18) 40%,
+            rgba(71, 255, 255, 0.1) 70%, rgba(71, 255, 255, 0.5)) border-box;
+    box-shadow: 0 18px 40px -30px rgba(6, 5, 20, 0.9), inset 0 0 0 1px rgba(71, 255, 255, 0.06);
+}
+
+/* 顶部受光边换成"正在打印的一层"：一段一段的青色虚线 */
+body[data-theme="slicer"] .card::after {
+    left: 0;
+    right: 0;
+    opacity: 0.75;
+    background: repeating-linear-gradient(90deg,
+        rgba(71, 255, 255, 0.85) 0px, rgba(71, 255, 255, 0.85) 10px,
+        transparent 10px, transparent 16px);
+}
+
+body[data-theme="slicer"] .card-header::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'%3E%3Crect x='1' y='1' width='12' height='2' fill='%2347ffff'/%3E%3Crect x='1' y='5' width='12' height='2' fill='%233dff6a' fill-opacity='0.85'/%3E%3Crect x='1' y='9' width='12' height='2' fill='%23ff0ef9' fill-opacity='0.85'/%3E%3C/svg%3E");
+}
+
+body[data-theme="slicer"] .stat-card {
+    border-color: rgba(71, 255, 255, 0.28);
+    background:
+        repeating-linear-gradient(45deg, rgba(71, 255, 255, 0.03) 0px, rgba(71, 255, 255, 0.03) 1px, transparent 1px, transparent 9px),
+        linear-gradient(180deg, rgba(10, 12, 30, 0.74), rgba(6, 7, 18, 0.84));
+}
+
+body[data-theme="slicer"] .btn {
+    border-radius: var(--radius-xs);
+}
+
+body[data-theme="slicer"] .stat-value {
+    font-family: var(--mono);
+}
+
+/* ── 另外六套：只换场景图，面板沿用默认语言 ──────────────────────────
+   蓝图晒图 / 铜版蚀刻 / 点云扫描 / 古典明暗 / 层叠纸雕 / 构成主义。
+   六张图在生成时就把地色写成暗场，这里只做轻微的饱和度与亮度收敛。 */
+
+body[data-theme="cyanotype"] .scene {
+    background-image: url("../assets/jalur-theme-cyanotype.jpg");
+    filter: saturate(0.85) brightness(0.82);
+}
+
+body[data-theme="etching"] .scene {
+    background-image: url("../assets/jalur-theme-etching.jpg");
+    filter: saturate(0.7) brightness(0.85);
+}
+
+body[data-theme="pointcloud"] .scene {
+    background-image: url("../assets/jalur-theme-pointcloud.jpg");
+    filter: saturate(0.8) brightness(0.85);
+}
+
+body[data-theme="chiaroscuro"] .scene {
+    background-image: url("../assets/jalur-theme-chiaroscuro.jpg");
+    filter: saturate(0.75) brightness(0.82);
+}
+
+body[data-theme="papercraft"] .scene {
+    background-image: url("../assets/jalur-theme-papercraft.jpg");
+    filter: saturate(0.8) brightness(0.7);
+}
+
+body[data-theme="constructivist"] .scene {
+    background-image: url("../assets/jalur-theme-constructivist.jpg");
+    filter: saturate(0.8) brightness(0.72);
+}
+
+/* ── 圣心三套：以广州圣心大教堂为蓝本 ────────────────────────────────
+   蚀刻 / 点云 / 体素等距，主体是按参考图外形重建的白色 3D 打印教堂模型。 */
+
+body[data-theme="sacredheart-etching"] .scene {
+    background-image: url("../assets/jalur-theme-sacredheart-etching.jpg");
+    filter: saturate(0.7) brightness(0.85);
+}
+
+body[data-theme="sacredheart-pointcloud"] .scene {
+    background-image: url("../assets/jalur-theme-sacredheart-pointcloud.jpg");
+    filter: saturate(0.8) brightness(0.85);
+}
+
+body[data-theme="sacredheart-voxel"] .scene {
+    background-image: url("../assets/jalur-theme-sacredheart-voxel.jpg");
+    filter: saturate(0.8) brightness(0.82);
+}
+
+
