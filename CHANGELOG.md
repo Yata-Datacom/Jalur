@@ -3,6 +3,48 @@
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/) 与
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式。
 
+## [5.1.0] - 2026-12-31
+
+### Added
+- **Windows 单文件 exe（`Jalur.exe`）**：双击即起 Web 服务（API + 控制台 + WS）并自动打开浏览器控制台；
+  控制台窗口显示日志、关窗即停服。打包链路：`Jalur.spec`（onefile，内含 `web_frontend/` 与 `templates/`）、
+  `tools/build_exe.ps1`（构建 + SHA256）、`.github/workflows/build.yml`（tag / 手动触发，产物上传 artifact）；
+- `src/jalur_web/launcher.py`：exe 入口（服务就绪后开浏览器；`JALUR_NO_BROWSER=1` 可关闭，供无头验证）；
+- 入口模块新增 `src/jalur_web/cli.py` 的 `check` 子命令已在 5.0.0 说明，本版 exe 复用同一环境变量族。
+
+### Changed
+- 打包（frozen）运行时默认数据目录改为 **exe 同级**（与旧桌面版习惯一致）；
+  `JALUR_DATA_DIR` 仍优先；源码运行保持 `./data` 不变；
+- 控制台静态目录改用 `paths.resource_dir("web_frontend")` 解析：打包后取包内 `_MEIPASS/web_frontend`，
+  源码运行仍为仓库根 `web_frontend/`；根路径回退 JSON 的版本号改读 `jalur.__version__`；
+- 版本 bump 至 5.1.0（`__init__` / `pyproject` / 本条目三处一致）。
+
+## [5.0.0] - 2026-12-31
+
+### Removed
+- **桌面版（tkinter GUI / 单文件 exe）退役，全面转向 server+web**：
+  - 删除桌面入口 `main.py`、`src/jalur/app.py`、`src/jalur/pages/`、
+    `src/jalur/icons.py`、`src/jalur/theme.py`、`src/jalur/widgets.py`；
+  - `src/jalur/i18n/` 与 `src/jalur/demo.py` 随 GUI 一并退役（Web 前端自带文案与演示数据接口）；
+  - exe 打包链路移除：`Jalur.spec`、`Jalur-onedir.spec`、`.github/workflows/build.yml`；
+  - GUI 截图/图标工具移除（`tools/capture_screens.py`、`capture_shot.py`、`render_icons.py`、
+    `make_icon.py`、`bench_startup.py`、`build_all.ps1`、`i18n_*.py`）。
+
+### Changed
+- 控制台命令 `jalur` 升级为带子命令的 CLI（`jalur_web.cli:main`）：
+  `serve`（默认，读 `JALUR_HOST` / `JALUR_PORT`）/ `check`（环境配置自检，可探测在跑的服务）/ `version`；
+- README / README.zh-CN 改写为 server+web 部署口径（docker compose / 源码 / Linux systemd），
+  `docs/screenshots/` 换成 Web 控制台真实渲染截图；
+- 桌面时代文档归档到 `docs/legacy/`（USER_GUIDE、ARCHITECTURE、STARTUP_BENCH、DEV_SPEC_3.19、
+  PROJECT_SUMMARY、RELEASE_CHECKLIST、RELEASE_NOTES、UPGRADE）。
+
+### Added
+- `tools/capture_web_screens.py`：Web 控制台截图一键重出（系统 Edge，免下载浏览器）。
+- `deploy/jalur.service` + `deploy/jalur.env.example`：Linux systemd 部署模板；
+- `tools/linux_smoke.sh`：Linux server+web 一键冒烟（venv + 起服务 + API/静态页探测 + pytest）；
+  已在 WSL Debian（Python 3.13）实跑验证：451 项测试全绿、API 与静态资源正常；
+- `tests/test_cli.py`：CLI 自检 4 项。
+
 ## [4.9.0] - 2026-12-09
 
 ### Added

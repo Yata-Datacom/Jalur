@@ -1,5 +1,8 @@
 # Jalur Web 控制台改造方案（前后端分离）
 
+> **状态（v5.0.0，2026-12-31）**：改造已完成，桌面端退役，server+web 为唯一形态。
+> 本文保留迁移过程与分层取舍记录；下文提及"桌面端保持可用"的约束已失效。
+
 **版本**：v2.0（2026-12-30，取代 2026-12-10 草案）
 **分支**：`bot/jalur-web-console`（本地模型改动只到功能分支，由云端模型 review 后合入；不推 main、不合 PR）
 **参考架构**：[Network-Device-Server-Inspection-Tool-GUI-Edition](https://github.com/Yata-Datacom/Network-Device-Server-Inspection-Tool-GUI-Edition)（下称 GUI-Edition，其 `netinspect_service/` = netinspectd 守护进程）

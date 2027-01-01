@@ -6,42 +6,54 @@
 
 # Jalur · 网络工匠
 
-**一个单文件、免安装、面向一线的网络工程师工作台 —— 也是一台能跑起来的轻量 SDN 控制器控制台**<br/>
-设备清单 · 拓扑发现 · 意图→策略 · 批量巡检 · 配置生成 · 日常工具，全在同一个程序里
+**一台跑在服务器上的轻量 SDN 控制器 —— 浏览器控制台，免桌面安装**<br/>
+设备清单 · 拓扑发现 · 意图→策略 · 事件流 · REST v2，一个进程同时提供 API + 控制台 + WebSocket
 
-<sub>[**English**](README.md) · [**简体中文**](README.zh-CN.md) · [**使用指南**](docs/USER_GUIDE.zh-CN.md)</sub>
+<sub>[**English**](README.md) · [**简体中文**](README.zh-CN.md) · [**部署指南**](DEPLOYMENT_GUIDE.md) · [**API**](docs/API_V4.md)</sub>
 
-<a href="https://github.com/Yata-Datacom/Jalur/releases"><img src="https://img.shields.io/github/v/release/Yata-Datacom/Jalur?style=for-the-badge&color=5E81AC&label=Download" alt="Download" /></a>
 <a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/Jalur/ci?style=for-the-badge&label=CI&color=5E81AC&logo=githubactions&logoColor=white" alt="CI" /></a>
 <a href="https://github.com/Yata-Datacom/Jalur/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yata-Datacom/Jalur/build?style=for-the-badge&label=Build%20EXE&color=5E81AC&logo=githubactions&logoColor=white" alt="Build EXE" /></a>
 <img src="https://img.shields.io/badge/python-3.10%2B-81A1C1?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
-<img src="https://img.shields.io/badge/platform-Windows-88C0D0?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows" />
-<img src="https://img.shields.io/badge/tests-604%20passed-8FBCBB?style=for-the-badge" alt="604 tests" />
+<img src="https://img.shields.io/badge/tests-451%20passed-8FBCBB?style=for-the-badge" alt="451 tests" />
 <img src="https://img.shields.io/badge/License-MIT-8FBCBB?style=for-the-badge" alt="License: MIT" />
 
 </div>
 
-> **v4.8.0 起改名 Jalur**（此前叫 NetWright，更早是 NetForge）。Python 包名变为 `jalur`，
-> 可执行文件为 `Jalur.exe`，数据文件为 `jalur_*.json` —— **旧文件仍会被自动读取**，
-> 设置、设备台账、控制器状态都不会丢。
+> **v4.8.0 起改名 Jalur**（此前叫 NetWright，更早是 NetForge）。Python 包名为 `jalur`，
+> 数据文件为 `jalur_*.json` —— **旧文件仍会被自动读取**，设备台账、控制器状态都不会丢。
 
-> **界面支持三种语言**（v4.9.0）：简体中文 · English · Bahasa Melayu。
-> 顶栏 **🌐** 菜单里切换，选择会被记住，下次启动照旧生效。
-
-> 网络工程师的日常被切成七八个工具：Excel 记台账、SecureCRT 敲命令、记事本存模板、浏览器查子网、脚本跑巡检……
-> **Jalur 把这些收进一个窗口**，并且用控制台的思路组织起来 —— 一个 exe，双击就跑，不用装 Python。
+> **v5.0.0：桌面 exe 退役。** Jalur 现在以单个服务进程运行 —— FastAPI 同时提供
+> REST v2 API、WebSocket 事件流和浏览器控制台。内网任意机器打开 URL 即可使用，
+> 免桌面安装、免逐机配置。
 
 <p align="center">
-  <img src="docs/screenshots/topology-light.png" width="920" alt="Jalur 拓扑工作区" />
+  <img src="docs/screenshots/web-topology.png" width="920" alt="Jalur web 控制台拓扑" />
 </p>
 
 ---
 
-## ⬇️ 下载
+## 🚀 部署
 
-**⬇️ 下载：** [Releases](https://github.com/Yata-Datacom/Jalur/releases) —— 单文件 Windows exe，免安装、免 Python。
+```bash
+# 方式一：docker compose（api :8000 + nginx 控制台 :80）
+export JALUR_SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")
+export JALUR_ADMIN_TOKEN=$(python -c "import secrets; print(secrets.token_hex(8))")
+docker compose up -d
+```
 
-**v4.9.0** · [CHANGELOG](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.zh-CN.md) · [开发与测试](#开发)
+```bash
+# 方式二：源码运行（单进程：API + 控制台 + WS，端口 8000）
+pip install -r requirements-web.txt
+jalur                      # 或：python -m jalur_web.main
+```
+
+> Linux 生产形态：`deploy/` 提供 systemd 单元模板（CLI：`jalur serve / check / version`）；
+> 任意 Linux 机器快速验证：`bash tools/linux_smoke.sh`。
+
+> Windows 便捷形态：`Jalur.exe`（单文件）——双击即起服务并自动打开浏览器控制台；
+> 用 `tools/build_exe.ps1` 构建，或从打 tag 的 Release artifact 获取。
+
+**v5.0.0** · [CHANGELOG](CHANGELOG.md) · [部署指南](DEPLOYMENT_GUIDE.md) · [开发与测试](#开发)
 
 ---
 
@@ -56,75 +68,43 @@
 
 ---
 
-## 🚀 快速开始
-
-### 方式一：下载 exe（推荐，免 Python）
-
-1. 到 [Releases](https://github.com/Yata-Datacom/Jalur/releases) 下载 `Jalur.exe`
-2. 放到一个独立目录双击运行（数据文件会生成在同目录）
-3. 第一次打开：点右上角 **「? 引导」** → **「载入演示数据」**，30 秒就能看到完整界面
-
-### 方式二：源码运行
-
-```bash
-pip install paramiko      # 唯一运行依赖（不装也能用除 SSH 外的功能）
-python main.py            # Python 3.10+
-```
-
-### 方式三：装成命令
-
-```bash
-pip install -e .          # 之后直接用 jalur 启动
-```
-
----
-
-## ⏱️ 5 分钟上手（新手路线）
+## ⏱️ 5 分钟上手
 
 | 步骤 | 做什么 | 为什么 |
 |---|---|---|
-| ① | 右上角 **? 引导 → 载入演示数据** | 用 192.0.2.x 假设备先把界面填满，不用连真机 |
-| ② | 左侧 **拓扑** | 滚轮缩放、拖拽平移、点节点看邻居；实线=LLDP，虚线=台账 |
-| ③ | **意图与策略 → 意图下发**，选 VLAN 部署填 `10,20`，点 **Dry-Run 预览** | 看清"将要发什么命令"，预览绝不碰设备 |
-| ④ | **批量巡检** → 勾设备 → 开始 | 演示设备会显示"不可达"，这是预期行为 |
-| ⑤ | 清掉演示数据，导入自己的台账 | 「设备清单 → 导入 CSV」，模板见 `docs/demo_ledger.csv` |
+| ① | 打开 `http://<服务器>:8000`，用 `JALUR_ADMIN_TOKEN` 登录 | 控制台带 token 门禁，JWT 存在浏览器里 |
+| ② | **设备管理** → 添加交换机（主机 / 厂商 / 角色） | 台账是拓扑与下发的数据源 |
+| ③ | **拓扑** → 同步拓扑 | LLDP 发现填充图结构，节点可点 |
+| ④ | **意图下发** → 规划 VLAN 部署 → 下发 | 规划绝不碰设备；下发才写各厂商命令 |
+| ⑤ | **事件日志** | WebSocket 实时流：下发、告警、拓扑变更 |
 
-> 界面上任何页面都可以按 **F5** 刷新；默认 **每 10 秒自动刷新**（顶栏可关）。
-> 快捷键：`Ctrl+H` 引导、`Ctrl+1…9` 切换工作区、`Esc` 关弹窗。
+> 控制台的所有能力也都走 REST v2（`/api/v2/*`，`Authorization: Bearer <jwt>`）与 `/docs` OpenAPI。
+> 运行时数据落在 `JALUR_DATA_DIR`（默认 `./data`）。
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-dark.png" width="920" alt="Jalur 概览（深色）" />
+  <img src="docs/screenshots/web-dashboard.png" width="920" alt="Jalur web 控制台总览" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/tenants-dark.png" width="920" alt="Jalur 租户与隔离域（深色）" />
+  <img src="docs/screenshots/web-devices.png" width="920" alt="Jalur web 控制台设备管理" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/cloud-dark.png" width="920" alt="Jalur 云侧接入与重叠比对（深色）" />
+  <img src="docs/screenshots/web-intents.png" width="920" alt="Jalur web 控制台意图下发" />
 </p>
 
 ---
 
 ## 🗺️ 功能地图
 
-| 工作区 | 能力 | 适合谁 |
-|---|---|---|
-| **概览** | KPI、最近事件、控制器状态、厂商分布、快捷入口 | 所有人（首页） |
-| **拓扑** | 力导向/环形/分层布局、缩放平移、节点检查器、搜索与"仅纳管"过滤 | 想看清网络结构 |
-| **意图与策略** | 意图目录（参数化 → 运行档案）→ Dry-Run → **运行档案（下发/校验/回滚）** → 审计；REST v1/v2 | 要批量改配置 |
-| **租户与隔离域** | 隔离域登记（先预演后登记）、冲突扫描、fabric 角色识别、跨设备编排预演 | 一套物理网络承载多个隔离域 |
-| **云侧接入** | K8s / OpenStack 端点（凭据加密存）、只读拉取云侧网段、**与租户地址池做重叠比对** | 揪出把流量打进黑洞的那次重叠 |
-| **事件** | 事件流（级别过滤）、南向通道能力、下发审计 | 排障与追责 |
-| **设备清单** | 增删改、CSV 导入导出、在线检测、连接测试、**配置备份**、批量操作 | 台账维护 |
-| **资产盘点** | 种子设备 → LLDP/ARP → 协议探测 → 已知/新增关联 | 摸清家底 |
-| **批量巡检** | 9 套方案、异常规则、HTML 报告、趋势图 | 例行体检 |
-| **配置生成** | 116 模板 × 设备表、零残留校验、批量导出 | 开局/扩容 |
-| **工具箱** | 子网/VLSM、端口扫描、在线检测、密码生成 | 日常零碎 |
-| **命令速查** | 场景 × 厂商 CLI 备忘，即时过滤，双击复制 | 忘了命令时 |
-| **时间线** | 事件 + 配置快照 + 意图运行合成时间轴 | 排障时回看"那会儿发生了什么" |
-| **运维中心** | 合规检查（8 条规则，可配置）、配置漂移、路径追踪、SNMP 健康 | 日常运维与体检 |
-| **设置** | REST / Syslog / Trap 端口、备份保留份数、自动刷新 | 部署到不同环境时 |
+| 控制台页面 | 能力 |
+|---|---|
+| **总览** | KPI（设备 / 在线 / 拓扑 / 运行）、最近设备与运行、厂商分布、快捷操作 |
+| **设备管理** | 台账增删改、在线检测、配置备份与漂移检查、厂商 / 角色标注 |
+| **拓扑** | LLDP 发现同步、力导向图、缩放平移、节点厂商 / 角色标注 |
+| **意图下发** | 参数化意图 → 每设备运行档案、下发、运行历史 |
+| **事件日志** | WebSocket 实时流（级别过滤）；南向 + 控制器事件 |
+| **REST v2 / OpenAPI** | 控制台每个能力都是 HTTP 端点（`/api/v2/*`、`/docs`）—— 供脚本与外部系统调用 |
 
 ---
 
@@ -132,7 +112,7 @@ pip install -e .          # 之后直接用 jalur 启动
 
 ```
             ┌──────────── 北向 ────────────┐
-            │  GUI 页面      REST v1/v2     │
+            │  Web 控制台    REST v1/v2     │
             └───────────────┬──────────────┘
                             │
               ┌─────────────▼─────────────┐
@@ -182,17 +162,18 @@ compiled → planned → approved → deploying → deployed → verified
 ### 北向 REST v2（带 token）
 
 ```bash
-TOKEN=$(curl -s localhost:8899/api/v2/health | jq -r .api_token 2>/dev/null)  # 见 GUI「REST API」页
-curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8899/api/v2/snapshot
+TOKEN=$(curl -s -X POST localhost:8000/api/v2/auth/token -H "Content-Type: application/json" \
+     -d '{"username":"admin","admin_token":"'"$JALUR_ADMIN_TOKEN"'"}' | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/v2/topology
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-     http://127.0.0.1:8899/api/v2/intents/plan \
+     http://127.0.0.1:8000/api/v2/intents/plan \
      -d '{"intent_key":"vlan_deploy","params":{"vlans":"10,20"}}'
-curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8899/api/v2/intents/deploy \
+curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/v2/intents/deploy \
      -d '{"run_ids":["pol-0001"]}'
 ```
 
-完整端点见 [使用指南 · 12. REST API](docs/USER_GUIDE.zh-CN.md#12-rest-api)；
-分层与取舍见 [架构文档](docs/ARCHITECTURE.md)。
+完整端点见 [docs/API_V4.md](docs/API_V4.md) 与 `/docs` 的在线 OpenAPI；
+分层与取舍见 [docs/ARCHITECTURE_WEB.md](docs/ARCHITECTURE_WEB.md)。
 
 ---
 
@@ -200,14 +181,14 @@ curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8899/api/v2/inte
 
 | 文件 | 内容 | 安全策略 |
 |---|---|---|
-| `jalur_devices.json` | 设备清单 | 密码 **DPAPI 加密**（仅本机当前用户可解） |
+| `jalur_devices.json` | 设备清单 | 密码在平台允许处加密（Windows 走 DPAPI），否则明文——注意文件权限 |
 | `jalur_settings.json` | 主题/端口等偏好 | 无敏感信息 |
 | `jalur_audit.log` | 下发审计 | 含 password 的参数不入日志 |
 | `jalur_controller.json` | 拓扑与策略快照 | 只有设备名/端口/链路 |
 | CSV 导出 | 台账 | **默认不含密码**（需要备份凭据请用清单文件） |
 | `backups/<设备>/*.cfg` | 配置快照（diff 用） | **含配置，可能有机密**：注意目录权限，勿提交 |
 
-- REST 默认只监听 `127.0.0.1`；`/api/apply` 必须显式 `"confirm": true`
+- REST 默认只监听 `127.0.0.1`（`JALUR_HOST` 可改）；docker compose 暴露 `:8000` / `:80`——对外暴露前必须设 `JALUR_ADMIN_TOKEN`；`/api/apply` 仍须显式 `"confirm": true`
 - SSH 默认 `AutoAddPolicy`（内网工具定位），严格校验请改 `lib/ssh_client.py`
 - 巡检/扫描/下发**仅限授权网络**，见 [SECURITY.md](SECURITY.md)
 
@@ -217,19 +198,16 @@ curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8899/api/v2/inte
 
 ```
 Jalur/
-├─ main.py                      # 启动入口（薄壳）
+├─ src/jalur_web/               # FastAPI 应用：REST v2 + WS + 静态控制台挂载 + lifespan 落盘
+├─ web_frontend/                # 浏览器控制台（原生 JS + CSS，大教堂故障艺术主题）
 ├─ src/jalur/
-│  ├─ app.py                    # 外壳：顶栏 / 分组侧栏 / 主题 / 自动刷新
-│  ├─ theme.py                  # 设计令牌（含深色外壳 chrome*）
-│  ├─ widgets.py                # 组件库：PageHeader / SectionCard / StatTile / Tag …
-│  ├─ demo.py                   # 一键演示数据
 │  ├─ sdn/                      # 控制器内核（事件/图/策略/仓库/南向/REST v2）
 │  ├─ lib/                      # 纯逻辑：清单、巡检、生成、计算、意图、拓扑解析
-│  └─ pages/                    # 12 个工作区页面 + 新手引导 + 设置
+│  └─ paths.py                  # 数据目录解析（JALUR_DATA_DIR）
 ├─ templates/                   # 116 个配置模板 + library.json
-├─ tests/                       # 604 项 pytest（含 GUI 冒烟）
-├─ docs/                        # 用户指南 + 启动基准 + 示例台账 + 截图
-└─ tools/                       # 图标生成、模板导入、启动基准（bench_startup）
+├─ tests/                       # 451 项 pytest
+├─ docs/                        # API / web 架构 / handover / 截图 / legacy/
+└─ tools/                       # capture_web_screens、check_version、check_links、diagnose …
 ```
 
 ---
@@ -238,41 +216,15 @@ Jalur/
 
 ```bash
 python -m venv .venv
-.venv/Scripts/pip install -e ".[dev]"     # Windows；Linux/macOS 用 .venv/bin/pip
+.venv/Scripts/pip install -e ".[dev]" -r requirements-web.txt   # Windows；Linux/macOS 用 .venv/bin/pip
 
-pytest tests/ -v                          # 604 项，含 GUI 冒烟（无显示环境自动跳过）
-ruff check src tests main.py              # 核心规则 lint
-python tools/make_icon.py                 # 重新生成图标
+pytest tests/ -q                       # 451 项
+ruff check src tests tools              # 核心规则 lint
+python tools/capture_web_screens.py    # 重出控制台截图（需服务在跑）
 ```
 
-### 打包
-
-两种产物，按场景选：
-
-| 产物 | 命令 | 体积 | 双击→窗口 | 适用 |
-|---|---|---|---|---|
-| 单文件 | `pyinstaller Jalur.spec --noconfirm` | 19.3 MB | 2.4–2.9 s | 发给别人 |
-| 目录版 | `pyinstaller Jalur-onedir.spec --noconfirm` | 45.7 MB / 1107 文件 | **0.6 s** | 自己日常用 |
-
-一键出两份（产物在 `dist/`）：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\build_all.ps1            # 构建并报告体积
-powershell -ExecutionPolicy Bypass -File tools\build_all.ps1 -NoBuild   # 只报告已有产物
-```
-
-> PowerShell 7 用户也可以用 `pwsh tools/build_all.ps1`。脚本以 UTF-8 BOM 保存，
-> 兼容 Windows PowerShell 5.1（无 BOM 时中文会被按 ANSI 解析而报语法错）。
-
-- onefile 每次启动都要把整包解压到 `%TEMP%`，再叠加杀软扫描，所以慢；
-  onedir 只在构建时解压一次，启动直接读文件。
-- 两份都带 `templates/`（116 个模板）与 `assets/`。**只读资源**优先取打包内置
-  （`_MEIPASS`），**可写数据**（清单/设置/审计/备份）落在 exe 同级目录，升级不丢数据。
-- `upx` 已关闭：压缩会拖慢启动，且更容易被杀软误报。
-- 已裁掉用不到的 PIL AVIF 插件（省 5.2 MB）；界面只需 PNG/ICO 预览。
-
-代码约定见 [CONTRIBUTING.md](CONTRIBUTING.md)：业务逻辑放 `lib/`（可单测），页面只做装配；
-颜色/间距必须来自 `theme.py` 令牌。
+代码约定见 [CONTRIBUTING.md](CONTRIBUTING.md)：业务逻辑放 `lib/`（可单测），
+HTTP / WebSocket 分层放 `src/jalur_web/`（路由薄、服务层做编排）。
 
 ---
 
@@ -280,13 +232,12 @@ powershell -ExecutionPolicy Bypass -File tools\build_all.ps1 -NoBuild   # 只报
 
 | 关注点 | 做法 |
 |---|---|
-| 测试 | `pytest`（604 项，GUI 无显示环境自动跳过）；CI 双平台 × 双 Python |
-| 静态检查 | `ruff check src tests main.py tools` |
+| 测试 | `pytest`（451 项）；CI 双平台 × 双 Python |
+| 静态检查 | `ruff check src tests tools` |
 | 版本一致 | `tools/check_version.py`（`__init__` / `pyproject` / `CHANGELOG` 顶部） |
 | 文档健康 | `tools/check_links.py`（相对链接无死链）+ README 体积守卫 |
-| 环境自检 | `tools/diagnose.py`（8 项）或 `GET /api/v4/selfcheck` |
-| 打包 | `tools/build_all.ps1`（单文件 + 目录版 + SHA256SUMS） |
-| 发布前 | `docs/RELEASE_CHECKLIST.md` 六步清单 |
+| 环境自检 | `tools/diagnose.py`（8 项）或 `GET /api/v2/health` |
+| 截图 | `tools/capture_web_screens.py`（系统 Edge，免下载浏览器） |
 | 数据安全 | 运行时数据/凭据/备份一律 `.gitignore`，杜绝入库 |
 
 CI 见 `.github/workflows/ci.yml`（测试矩阵 + 文档一致性两个 job）。
@@ -306,6 +257,8 @@ CI 见 `.github/workflows/ci.yml`（测试矩阵 + 文档一致性两个 job）�
   仓库工程化（CI 双平台 × 双 Python、版本/死链/README 守卫）、首次公开发布
 - [x] v4.1~4.3（2026-12-08）：云网融合 **M1 租户资源模型** + **M2 fabric 编排**
   （角色识别 / 跨设备计划 / 一致性校验），并统一视觉基线（侧栏手绘图标 + 三层色彩分层）
+- [x] v4.9（2026-12-30）：web 控制台（FastAPI + 原生 JS）—— REST v2 / WS / 静态挂载 / 状态落盘
+- [x] v5.0.0（2026-12-31）：**桌面 exe 退役** —— 仅 server+web；文档与截图同步刷新
 - [ ] RESTCONF 写路径 + NETCONF `edit-config`（先 SONiC / 云网设备）
 - [ ] OpenFlow packet-in 事件接入（R5 已有传输层，flow 下发装 os-ken 即可用）
 

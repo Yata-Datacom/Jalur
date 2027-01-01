@@ -53,6 +53,40 @@ python -m http.server 8080
 # 配置 Nginx 指向该目录
 ```
 
+### 方法 3：Linux CLI + systemd（推荐生产形态）
+
+`jalur` 命令是跨平台入口（Linux / Windows 通用），子命令：
+
+```bash
+jalur serve --host 0.0.0.0 --port 8000   # 启动服务（默认子命令，读 JALUR_HOST/JALUR_PORT）
+jalur check [--url http://127.0.0.1:8000]  # 环境/配置自检：依赖、数据目录可写、密钥强度、服务探测
+jalur version                             # 版本
+```
+
+systemd 单元模板与 env 示例见 `deploy/`：
+
+```bash
+sudo cp deploy/jalur.service /etc/systemd/system/
+sudo cp deploy/jalur.env.example /etc/jalur/jalur.env   # 填密钥后 chmod 600
+sudo systemctl daemon-reload && sudo systemctl enable --now jalur
+curl http://127.0.0.1:8000/api/v2/health
+```
+
+> WSL / 容器 / CI 里的快速验证：`bash tools/linux_smoke.sh`（venv + 起服务 + API/静态页探测 + pytest）。
+
+### 方法 4：Windows exe（双击即用）
+
+`Jalur.exe`（onefile）把 server+web 打成单文件：双击起服务并自动打开浏览器控制台，
+控制台窗口显示日志、关窗即停服；数据文件落在 exe 同级目录（`JALUR_DATA_DIR` 可改）。
+
+```powershell
+# 构建（需 pip install -e ".[dev]" 含 pyinstaller）
+powershell -ExecutionPolicy Bypass -File tools\build_exe.ps1   # 产物 dist\Jalur.exe + SHA256SUMS.txt
+```
+
+环境变量与源码运行一致：`JALUR_HOST` / `JALUR_PORT` / `JALUR_DATA_DIR` /
+`JALUR_SECRET_KEY` / `JALUR_ADMIN_TOKEN`；`JALUR_NO_BROWSER=1` 禁止自动开浏览器。
+
 ## 生产环境部署
 
 ### 使用 Docker Compose

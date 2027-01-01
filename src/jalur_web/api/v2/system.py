@@ -1,4 +1,7 @@
 """系统管理 API：变更窗口、配置漂移检测、备份、Webhook。"""
+import asyncio
+import functools
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
@@ -122,7 +125,10 @@ async def trigger_drift_check(device_host: str = ""):
     """
     try:
         svc = get_service()
-        result = svc.drift_check(host=device_host or None)
+        # SSH/SNMP 现网读取是同步阻塞操作（每台最长 timeout 秒），
+        # 放线程池避免卡住事件循环（与 devices.py get_device 同一模式）
+        result = await asyncio.to_thread(
+            functools.partial(svc.drift_check, host=device_host or None))
         return {"ok": True, **result}
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -137,7 +143,8 @@ async def backup_device(host: str):
     """对单台设备做配置快照。"""
     try:
         svc = get_service()
-        result = svc.backup_device(host)
+        # 同上：SSH 读配置阻塞，放线程池
+        result = await asyncio.to_thread(svc.backup_device, host)
         return {"ok": True, "backup": result}
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))

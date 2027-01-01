@@ -48,6 +48,7 @@ class JalurService:
         self._store: Optional[ControllerStore] = None
         self._inventory: Optional[Inventory] = None
         self._initialized = False
+        self._data_dir: Optional[str] = None
         # 拓扑同步互斥：check-then-set 有竞态（两个并发请求可能都通过检查），
         # 用锁把「检查+置位」做成原子操作
         self._sync_lock = threading.Lock()
@@ -87,14 +88,33 @@ class JalurService:
         
         # 初始化控制器存储（挂上备份系统）
         self._store = ControllerStore(self._inventory, bus=bus, backups=backups)
-        
+
+        # 持久化接线：base_dir 供 nbapi 云端点落盘使用；启动时恢复上次保存的
+        # 拓扑/运行档案/租户（首次启动无文件时 load 返回 False，不报错）
+        self._data_dir = data_dir
+        self._store.base_dir = data_dir
+        self._store.load(data_dir)
+
         # 变更窗口管理器 + Webhook 管理器（system API 用）
         from jalur.sdn.change_window import ChangeWindowManager
         from jalur.sdn.webhook import WebhookManager
         self._change_window_manager = ChangeWindowManager()
         self._webhook_manager = WebhookManager(bus=bus)
-        
+
         self._initialized = True
+
+    def save_state(self) -> bool:
+        """落盘控制器状态（拓扑/运行档案/策略/租户）。
+
+        store.save 是原子写（mkstemp+replace），失败只记日志不抛异常——
+        持久化是尽力而为，不能因为落盘失败把业务请求带崩。
+        """
+        if not self._initialized or not self._data_dir:
+            return False
+        try:
+            return self._store.save(self._data_dir)
+        except Exception:      # noqa: BLE001  落盘失败不影响内存态继续服务
+            return False
     
     @property
     def store(self) -> ControllerStore:
@@ -173,8 +193,10 @@ class JalurService:
             "status": status,
         }
         # SNMP 健康数据（探测成功时附带，供详情页展示）
+        # ok 字段必须带上：前端 showDeviceDetail 靠 device.health.ok 判断是否渲染指标
         if health_data and health_data.get("ok"):
             result["health"] = {
+                "ok": True,
                 "cpu_util": health_data.get("cpu_util"),
                 "mem_util": health_data.get("mem_util"),
                 "uptime_hours": health_data.get("uptime_hours"),
@@ -310,7 +332,8 @@ class JalurService:
                 # 更新拓扑图（走 store.apply_topology：内部做 Topology→NetworkGraph 转换 + 幂等合并）
                 if result.get("topology"):
                     self.store.apply_topology(result["topology"])
-                
+                    self.save_state()   # 拓扑变了就落盘，重启后不丢
+
                 complete_task(task_id, result={
                     "assets_found": len(result.get("assets", {})),
                     "nodes": len(self.store.graph.nodes),
@@ -358,8 +381,7 @@ class JalurService:
         不硬编码 low：tenant_vlan_bind(cisco) 这类含 no shutdown 的意图要标 high。
         """
         from jalur.sdn.catalog import describe
-        from jalur.lib.controller.intents import INTENTS as CONTROLLER_INTENTS, render_intent
-        from jalur.sdn.model import is_high_risk
+        from jalur.lib.controller.intents import INTENTS as CONTROLLER_INTENTS
 
         catalog = describe()
         result = []
@@ -481,6 +503,7 @@ class JalurService:
             self.store, "POST", "/api/v2/intents/plan", body, headers={})
         if status != 200:
             raise RuntimeError(result.get("message") or f"计划创建失败（HTTP {status}）")
+        self.save_state()   # lifecycle.create 产生了新运行档案，落盘保留
         return result
 
     def list_runs(self, limit: int = 50) -> list[dict]:

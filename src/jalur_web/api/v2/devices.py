@@ -77,6 +77,9 @@ async def add_device(device_data: dict):
         }
     except HTTPException:
         raise
+    except ValueError as e:
+        # 同地址设备已存在等清单校验失败 → 客户端错误，不是服务器错误
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

@@ -22,6 +22,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 
+import jalur
+from jalur import paths
+
 from .api.v2 import devices, topology, intents, health, tasks, system, events
 from .websocket.manager import manager
 from .auth import verify_token, create_access_token, check_admin_token
@@ -63,10 +66,14 @@ async def lifespan(app: FastAPI):
 
     logger.info("Jalur Web API 启动中...")
 
-    # 初始化服务层（数据目录：JALUR_DATA_DIR 环境变量优先，默认 ./data）
+    # 初始化服务层（数据目录：JALUR_DATA_DIR 环境变量优先；
+    # 打包 exe 运行时默认 exe 同级目录，源码运行默认 ./data）
     from .services.jalur_service import JalurService
     service = JalurService.get_instance()
-    data_dir = os.environ.get("JALUR_DATA_DIR", "./data")
+    data_dir = os.environ.get("JALUR_DATA_DIR")
+    if not data_dir:
+        from jalur import paths
+        data_dir = paths.data_dir() if paths.is_frozen() else "./data"
     service.initialize(data_dir=data_dir)
     app.state.service = service
 
@@ -102,6 +109,15 @@ async def lifespan(app: FastAPI):
     yield
 
     logger.info("Jalur Web API 关闭中...")
+
+    # 关闭前落盘控制器状态（运行档案/拓扑等），优雅重启不丢数据
+    service = getattr(app.state, "service", None)
+    if service is not None:
+        try:
+            if service.save_state():
+                logger.info("控制器状态已落盘")
+        except Exception:      # noqa: BLE001  落盘失败不阻塞关闭
+            logger.warning("控制器状态落盘失败", exc_info=True)
 
     # 取消事件订阅，防止下次启动时重复注册
     unsub = getattr(app.state, "_event_unsub", None)
@@ -204,7 +220,7 @@ async def websocket_events(websocket: WebSocket, token: str = ""):
     await manager.connect(websocket)
     try:
         while True:
-            data = await websocket.receive_text()
+            await websocket.receive_text()
     except Exception as e:
         logger.error("WebSocket 错误：%s", e)
     finally:
@@ -226,8 +242,9 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-# Web 控制台静态目录（仓库根/web_frontend；安装包内不存在时回退 JSON 信息）
-_WEB_CONSOLE_DIR = Path(__file__).resolve().parents[2] / "web_frontend"
+# Web 控制台静态目录：源码运行=仓库根/web_frontend；打包后优先包内 _MEIPASS/web_frontend，
+# 也允许 exe 同级目录自带（与 templates 同一套 resource_dir 规则）
+_WEB_CONSOLE_DIR = Path(paths.resource_dir("web_frontend"))
 
 
 @app.get("/")
@@ -239,7 +256,7 @@ async def root():
         return FileResponse(str(index), media_type="text/html")
     return {
         "name": "Jalur SDN Controller API",
-        "version": "4.9.0",
+        "version": jalur.__version__,
         "docs": "/docs",
         "health": "/api/v2/health",
         "auth": "/api/v2/auth/token",
@@ -253,12 +270,17 @@ if _WEB_CONSOLE_DIR.is_dir():
               name="web-console")
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """控制台入口（`jalur` 命令 / `python -m jalur_web.main`）：启动 Web 服务。"""
     import uvicorn
     uvicorn.run(
         "jalur_web.main:app",
         host=os.environ.get("JALUR_HOST", "127.0.0.1"),
-        # 端口：JALUR_PORT 优先，其次 .env.example 文档的 API_PORT，默认 8000
+                # 端口：JALUR_PORT 优先，其次 .env.example 文档的 API_PORT，默认 8000
         port=int(os.environ.get("JALUR_PORT") or os.environ.get("API_PORT") or "8000"),
         log_level="info",
     )
+
+
+if __name__ == "__main__":
+    main()

@@ -13,7 +13,9 @@ services:
       - ./logs:/app/logs
     environment:
       - JALUR_DATA_DIR=/app/data
-      - JALUR_SECRET_KEY=${JALUR_SECRET_KEY:-change-this-in-production}
+      # 必填：auth.py 会拒绝弱默认值，这里用 :? 让 compose 在缺变量时直接报错，
+      # 而不是起一个认证全挂的服务。生成：python -c "import secrets; print(secrets.token_hex(32))"
+      - JALUR_SECRET_KEY=${JALUR_SECRET_KEY:?JALUR_SECRET_KEY is required (e.g. python -c "import secrets; print(secrets.token_hex(32))")}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v2/health')"]
