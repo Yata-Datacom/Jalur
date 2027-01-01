@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import sys
@@ -79,6 +80,35 @@ class LedgerLink:
     local_intf: str         # 本端接口
     peer_host: str          # 对端设备名/host
     peer_intf: str          # 对端接口
+
+
+# ── 阶段 2：opt-in 双写共享清单（数据共享设计文档 §4） ──────────────────
+
+# 进共享文件的元数据字段白名单——username/password 等凭据字段绝不进快照
+_UNIFIED_FIELDS = ("host", "port", "vendor", "hostname", "role", "note")
+
+
+def sync_unified_inventory(stored_devices: list) -> None:
+    """把本地台账快照同步进共享清单文件（opt-in，零硬依赖）。
+
+    仅当环境变量 ``UNIFIED_INVENTORY_DIR`` 已设置且 ``inventory_store`` 库
+    可导入时才生效，缺一即零行为变化 no-op；快照按 ``_UNIFIED_FIELDS``
+    白名单只带元数据（凭据不进）；双写的任何异常只记 warning，绝不阻塞
+    本地保存主流程。
+    """
+    try:
+        if not os.environ.get("UNIFIED_INVENTORY_DIR"):
+            return
+        try:
+            from inventory_store import sync_local_tool
+        except ImportError:
+            return  # 库未安装：保持零安装气质，静默跳过
+        snapshot = {"devices": [
+            {k: d.get(k, "") for k in _UNIFIED_FIELDS} for d in stored_devices]}
+        sync_local_tool("jalur", snapshot)
+    except Exception:
+        logging.getLogger(__name__).warning(
+            "unified inventory sync failed (ignored)", exc_info=True)
 
 
 class Inventory:
@@ -282,6 +312,7 @@ class Inventory:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
         os.replace(tmp, self.path)
+        sync_unified_inventory(stored)
 
     def _protect_warning(self, stored: list[dict]) -> str:
         """这次落盘里是否有"明文存储"的密码——有就必须让用户知道。
