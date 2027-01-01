@@ -22,8 +22,9 @@ def pyproject_version() -> str:
 
 
 def changelog_top() -> str:
+    """CHANGELOG 顶部第一个正式版本段；允许其上方存在 [Unreleased] 段。"""
     text = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
-    match = re.search(r'^## \[([^\]]+)\]', text, re.MULTILINE)
+    match = re.search(r'^## \[(?!Unreleased\b)([^\]]+)\]', text, re.MULTILINE)
     return match.group(1) if match else "?"
 
 
