@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+### Added
+- opt-in 双写共享清单钩子（数据共享设计 §4 阶段 2）：`Inventory.save()` 落盘后，
+  仅当 `UNIFIED_INVENTORY_DIR` 已设置且 `inventory_store` 可导入时，把台账快照
+  （元数据白名单，凭据不进）同步进共享文件；env 未设/库缺失 → 零行为变化，
+  双写异常只 log warning 不阻塞保存（`src/jalur/lib/inventory.py`）
+
 ### Changed
 - 配合 NADT → NADI 项目改名，文档与注释中的旧项目名引用更新为 NADI
   （`docs/legacy/USER_GUIDE(.zh-CN).md`、`src/jalur/lib/generator.py` docstring）；历史条目不改
