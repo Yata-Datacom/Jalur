@@ -3,7 +3,6 @@
 不连真实设备：JalurService 用临时数据目录初始化，API 走 TestClient + JWT。
 """
 import os
-import tempfile
 
 import pytest
 
@@ -13,7 +12,7 @@ os.environ.setdefault("JALUR_ADMIN_TOKEN", "test-admin-token")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from jalur.lib.inventory import Device, Inventory  # noqa: E402
+from jalur.lib.inventory import Device  # noqa: E402
 from jalur.sdn.model import NetworkGraph  # noqa: E402
 from jalur_web.services.jalur_service import JalurService  # noqa: E402
 
