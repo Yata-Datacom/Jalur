@@ -105,6 +105,10 @@ pip install -e .          # then start with: jalur
   <img src="docs/screenshots/cloud-dark.png" width="920" alt="Jalur cloud on-ramp & overlap check (dark)" />
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/dashboard-theme-layers.png" width="920" alt="Jalur web console with the layers theme applied" />
+</p>
+
 ---
 
 ## 🗺️ Feature map
