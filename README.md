@@ -109,6 +109,18 @@ pip install -e .          # then start with: jalur
   <img src="docs/screenshots/dashboard-theme-layers.png" width="920" alt="Jalur web console with the layers theme applied" />
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/dashboard-theme-constructivist.png" width="920" alt="Jalur web console with the constructivist theme applied" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-theme-cyanotype.png" width="920" alt="Jalur web console with the cyanotype theme applied" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-theme-sacredheart-voxel.png" width="920" alt="Jalur web console with the sacredheart-voxel theme applied" />
+</p>
+
 ---
 
 ## 🗺️ Feature map
