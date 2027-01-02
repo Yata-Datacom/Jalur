@@ -25,7 +25,7 @@ from pydantic import BaseModel
 import jalur
 from jalur import paths
 
-from .api.v2 import devices, topology, intents, health, tasks, system, events
+from .api.v2 import devices, topology, intents, health, tasks, system, events, policies
 from .websocket.manager import manager
 from .auth import verify_token, create_access_token, check_admin_token
 
@@ -164,6 +164,8 @@ app.include_router(devices.router, prefix="/api/v2", tags=["Devices"],
 app.include_router(topology.router, prefix="/api/v2", tags=["Topology"],
                    dependencies=[Depends(get_current_user)])
 app.include_router(intents.router, prefix="/api/v2", tags=["Intents"],
+                   dependencies=[Depends(get_current_user)])
+app.include_router(policies.router, prefix="/api/v2", tags=["Policies"],
                    dependencies=[Depends(get_current_user)])
 app.include_router(tasks.router, prefix="/api/v2", tags=["Tasks"],
                    dependencies=[Depends(get_current_user)])

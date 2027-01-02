@@ -127,6 +127,7 @@ class JalurApp {
             devices: '设备管理',
             topology: '拓扑',
             intents: '意图下发',
+            flows: '流表清单',
             events: '事件日志',
         };
         document.getElementById('page-title').textContent = titles[page] || page;
@@ -169,12 +170,15 @@ class JalurApp {
                 case 'topology':
                     await this.loadTopology(content);
                     break;
-                case 'intents':
-                    await this.loadIntents(content);
-                    break;
-                case 'events':
-                    await this.loadEvents(content);
-                    break;
+            case 'intents':
+                await this.loadIntents(content);
+                break;
+            case 'flows':
+                await this.loadFlows(content);
+                break;
+            case 'events':
+                await this.loadEvents(content);
+                break;
                 default:
                     content.innerHTML = '<div class="loading">页面不存在</div>';
             }
@@ -1115,6 +1119,184 @@ class JalurApp {
         } catch (error) {
             alert(`同步失败：${error.message}`);
         }
+    }
+
+    // 流表清单：展示编译产物（Policy.flows），不是设备运行时流表
+    async loadFlows(container) {
+        let data;
+        try {
+            data = await api.getPolicies(200);
+        } catch (error) {
+            throw new Error(`加载流表计划失败：${error.message}`);
+        }
+        const policies = data.policies || [];
+        this._cachedFlowPolicies = policies;
+
+        if (!policies.length) {
+            container.innerHTML = `
+                <div class="card">
+                    <div class="card-header">流表清单</div>
+                    <div class="loading">
+                        还没有编译出策略。流表计划只由 vlan_deploy 意图产生——
+                        请先到「意图下发」页跑一次。
+                    </div>
+                </div>`;
+            return;
+        }
+
+        // 按设备分组
+        const groups = new Map();
+        for (const p of policies) {
+            const key = p.device || p.host || '未知设备';
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(p);
+        }
+
+        const cards = [...groups.entries()].map(([device, items]) => `
+            <div class="card">
+                <div class="card-header">
+                    ${esc(device)}
+                    <span class="text-secondary">${items.length} 条策略</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>意图</th>
+                            <th>编译时间</th>
+                            <th>风险</th>
+                            <th>流表</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${items.map(p => this.renderFlowPolicyRow(p)).join('')}
+                    </tbody>
+                </table>
+            </div>`).join('');
+
+        container.innerHTML = `
+            <p class="flows-notice">以下为编译计划（编译产物），不是设备运行时流表。</p>
+            ${cards}`;
+        this.bindFlowRowEvents(container);
+    }
+
+    renderFlowPolicyRow(policy) {
+        const flows = policy.flows || [];
+        const countCell = flows.length
+            ? `<span class="badge-info">${flows.length} 条</span>`
+            : '<span class="text-secondary">无流表语义</span>';
+        const actions = flows.length
+            ? `<button class="btn btn-sm" data-flow-toggle="${esc(policy.id)}">展开明细</button>
+               <button class="btn btn-sm btn-primary" data-flow-validate="${esc(policy.id)}">校验</button>`
+            : '';
+        return `
+            <tr>
+                <td>${esc(policy.intent_title || policy.intent_key)}</td>
+                <td>${esc(policy.time || '')}</td>
+                <td>${this.riskBadge(policy.risk)}</td>
+                <td>${countCell}</td>
+                <td>${actions}</td>
+            </tr>
+            <tr class="flow-detail-row" data-flow-detail="${esc(policy.id)}" style="display:none;">
+                <td colspan="5">${this.renderFlowDetail(flows)}</td>
+            </tr>`;
+    }
+
+    renderFlowDetail(flows) {
+        if (!flows.length) return '<span class="text-secondary">无流表语义</span>';
+        return `
+            <table class="flow-detail-table">
+                <thead>
+                    <tr><th>角色</th><th>VLAN</th><th>表</th><th>优先级</th><th>匹配</th><th>动作</th></tr>
+                </thead>
+                <tbody>
+                    ${flows.map(f => `
+                        <tr>
+                            <td>${esc(f.role || '-')}</td>
+                            <td>${esc(String(f.vlan ?? '-'))}</td>
+                            <td>${esc(String(f.table ?? '-'))}</td>
+                            <td>${esc(String(f.priority ?? '-'))}</td>
+                            <td>${this.renderFlowMatch(f.match)}</td>
+                            <td>${this.renderFlowActions(f.actions)}</td>
+                        </tr>`).join('')}
+                </tbody>
+            </table>`;
+    }
+
+    renderFlowMatch(match) {
+        const entries = Object.entries(match || {});
+        if (!entries.length) return '<span class="text-secondary">-</span>';
+        return entries.map(([k, v]) =>
+            `<span class="flow-kv"><code>${esc(k)}</code>=<code>${esc(String(v))}</code></span>`).join(' ');
+    }
+
+    renderFlowActions(actions) {
+        if (!actions || !actions.length) return '<span class="text-secondary">-</span>';
+        return actions.map(a => {
+            if (a.type === 'output') {
+                return `<span class="flow-kv"><code>output:${esc(String(a.port ?? '?'))}</code></span>`;
+            }
+            return `<span class="flow-kv"><code>${esc(a.type || '?')}</code></span>`;
+        }).join(' ');
+    }
+
+    bindFlowRowEvents(container) {
+        container.querySelectorAll('[data-flow-toggle]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const row = container.querySelector(
+                    `[data-flow-detail="${CSS.escape(btn.dataset.flowToggle)}"]`);
+                if (!row) return;
+                const shown = row.style.display !== 'none';
+                row.style.display = shown ? 'none' : '';
+                btn.textContent = shown ? '展开明细' : '收起';
+            });
+        });
+        container.querySelectorAll('[data-flow-validate]').forEach(btn => {
+            btn.addEventListener('click', () => this.validatePolicyFlows(btn.dataset.flowValidate, btn));
+        });
+    }
+
+    async validatePolicyFlows(policyId, btn) {
+        const policy = (this._cachedFlowPolicies || []).find(p => p.id === policyId);
+        if (!policy || !(policy.flows || []).length) return;
+        btn.disabled = true;
+        const original = btn.textContent;
+        btn.textContent = '校验中…';
+        try {
+            const result = await api.validateOpenFlow(policy.flows);
+            this.showValidateResult(result);
+        } catch (error) {
+            this.showValidateResult({ ok: false, message: error.message });
+        } finally {
+            btn.disabled = false;
+            btn.textContent = original;
+        }
+    }
+
+    showValidateResult(result) {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        const rows = (result.compiled || []).map(c => {
+            const flow = c.flow || {};
+            return `
+                <div class="flow-hex-row">
+                    <div class="text-secondary">${esc(flow.role || '-')} · vlan ${esc(String(flow.vlan ?? '-'))} · ${esc(String(c.bytes ?? '?'))} 字节</div>
+                    <code class="flow-hex">${esc(c.hex || '')}</code>
+                </div>`;
+        }).join('');
+        overlay.innerHTML = `
+            <div class="modal-card">
+                <div class="card-header">校验结果${result.ok ? '' : '（失败）'}</div>
+                ${result.ok
+                    ? `<p>已编译 ${esc(String(result.count))} 条 flow_mod（dry-run，未下发设备）：</p>${rows}`
+                    : `<p class="form-error">${esc(result.message || '未知错误')}</p>`}
+                <div class="modal-actions">
+                    <button class="btn" id="flow-validate-close">关闭</button>
+                </div>
+            </div>`;
+        document.body.appendChild(overlay);
+        overlay.querySelector('#flow-validate-close').addEventListener('click', () => overlay.remove());
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
     }
 }
 

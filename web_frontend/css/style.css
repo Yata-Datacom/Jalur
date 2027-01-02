@@ -1161,3 +1161,38 @@ select:focus-visible {
         transition: none !important;
     }
 }
+
+/* 流表清单页 */
+.flows-notice {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--warning, #d97706);
+    background: rgba(217, 119, 6, 0.08);
+    color: var(--text-secondary, #6b7280);
+    font-size: 0.9em;
+    border-radius: 0 6px 6px 0;
+}
+
+.flow-detail-table {
+    margin: 0;
+    font-size: 0.9em;
+}
+
+.flow-kv {
+    display: inline-block;
+    margin-right: 8px;
+    white-space: nowrap;
+}
+
+.flow-hex {
+    display: block;
+    word-break: break-all;
+    font-size: 0.8em;
+    color: var(--text-secondary, #6b7280);
+}
+
+.flow-hex-row + .flow-hex-row {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(128, 128, 128, 0.3);
+}

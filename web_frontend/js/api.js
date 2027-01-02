@@ -155,6 +155,18 @@ class APIClient {
         return this.request(`/intents/runs?limit=${limit}`);
     }
 
+    // 流表计划（编译产物，非设备运行时流表）
+    async getPolicies(limit = 200) {
+        return this.request(`/policies?limit=${limit}`);
+    }
+
+    async validateOpenFlow(flows) {
+        return this.request('/openflow/validate', {
+            method: 'POST',
+            body: JSON.stringify({ flows }),
+        });
+    }
+
     // 任务状态
     async getTask(taskId) {
         return this.request(`/tasks/${encodeURIComponent(taskId)}`);
