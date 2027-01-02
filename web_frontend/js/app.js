@@ -1264,23 +1264,26 @@ class JalurApp {
         btn.textContent = '校验中…';
         try {
             const result = await api.validateOpenFlow(policy.flows);
-            this.showValidateResult(result);
+            this.showValidateResult(result, policy.flows);
         } catch (error) {
-            this.showValidateResult({ ok: false, message: error.message });
+            this.showValidateResult({ ok: false, message: error.message }, policy.flows);
         } finally {
             btn.disabled = false;
             btn.textContent = original;
         }
     }
 
-    showValidateResult(result) {
+    showValidateResult(result, sourceFlows = []) {
         const overlay = document.createElement('div');
         overlay.className = 'modal-overlay';
-        const rows = (result.compiled || []).map(c => {
+        // compiled 与入参 flows 一一对应且同序（build_flow_mods 逐条编码），
+        // 但核心 to_dict 会丢 role/vlan，故行头从原始 flows 取。
+        const rows = (result.compiled || []).map((c, i) => {
             const flow = c.flow || {};
+            const src = sourceFlows[i] || {};
             return `
                 <div class="flow-hex-row">
-                    <div class="text-secondary">${esc(flow.role || '-')} · vlan ${esc(String(flow.vlan ?? '-'))} · ${esc(String(c.bytes ?? '?'))} 字节</div>
+                    <div class="text-secondary">${esc(src.role || flow.role || '-')} · vlan ${esc(String(src.vlan ?? flow.vlan ?? '-'))} · ${esc(String(c.bytes ?? '?'))} 字节</div>
                     <code class="flow-hex">${esc(c.hex || '')}</code>
                 </div>`;
         }).join('');
